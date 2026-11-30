@@ -412,7 +412,8 @@ EXPECTED_SUMMARY = {'confirmed': 4,
  'urgent_online': 2,
  'pages': 10,
  'soon_online': 2,
- 'unreferenced': 0}
+ 'unreferenced': 0,
+ 'thumbs_missing': 0}
 
 EXPECTED_HTML_SHA256 = '7722df563a17d34db5d01be72e29738207958fff33773ce8499c6bc63daa0423'
 
@@ -522,3 +523,10 @@ def test_the_report_can_be_in_english():
     t = translator("en")
     assert (t("expired_since", n=1), t("Redirection temporaire"), t("Page inconnue")) == ("Expired 1 day ago", "Temporary redirect", "Unknown page")
     assert translator("fr")("n_unref", n=0) == "0 non référencée" and translator("xx")("home") == "/ (accueil)"
+
+
+def test_thumbnails_that_cannot_be_read_are_counted():
+    rows = [_row("a", _hit(1, pages=["https://ex.com/p"], thumb="boom"), expiry="2025-12-01", thumb="boom"),
+            _row("b", _hit(2, pages=["https://ex.com/p"]), expiry="2025-12-01")]
+    files = report.build_report(rows, [], within_days=3650, stats={}, thumb_loader=_thumbs, today=date(2026, 1, 1))
+    assert files.summary["thumbs_missing"] == 1  # neither the site's image nor the library's could be read: one empty square

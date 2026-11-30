@@ -1414,3 +1414,23 @@ def test_a_report_whose_pdf_fails_is_kept_and_says_so(worker, cloud_database_url
     with cloud_db.connect(cloud_database_url) as conn:
         saved = cloud_db.get_report(conn, cloud_brand, uuid.UUID(finished["result"]["report_id"]))
     assert "report.pdf" not in saved["stats"]["files"]
+
+
+def test_a_report_thumbnail_is_asked_again_before_it_is_given_up(monkeypatch):
+    calls = []
+
+    def flaky(client, bucket, path):
+        calls.append(path)
+        if len(calls) < 3:
+            raise ConnectionError("dropped")
+        return b"thumb"
+
+    monkeypatch.setattr(worker_module.cloud_storage, "download", flaky)
+    monkeypatch.setattr(worker_module.time, "sleep", lambda seconds: None)
+    load = worker_module.thumb_loader(storage=None)
+    assert load(("site-images", "a.jpg")) == b"thumb" and len(calls) == 3
+    calls.clear()
+    monkeypatch.setattr(worker_module.cloud_storage, "download", lambda client, bucket, path: calls.append(path) or (_ for _ in ()).throw(ConnectionError("down")))
+    with pytest.raises(ConnectionError):
+        load(("site-images", "b.jpg"))
+    assert len(calls) == worker_module.THUMB_ATTEMPTS and load(("site-images", None)) is None
