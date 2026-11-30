@@ -1067,12 +1067,8 @@ class Worker:
         ctx.report("Préparation du rapport…", {"phase": "report"}, force=True)
         inputs = self._report_inputs(org_id, brand_id, config, {str(i) for i in params.get("site_ids") or []}, "unreferenced" in include)
 
-        def loader(key):
-            bucket, path = key
-            return cloud_storage.download(storage, bucket, path) if path else None
-
         files = report_module.build_report(
-            inputs["matches"], inputs["unmatched"], within_days=within_days, stats=inputs["stats"], thumb_loader=loader,
+            inputs["matches"], inputs["unmatched"], within_days=within_days, stats=inputs["stats"], thumb_loader=thumb_loader(storage),
             organization=inputs["title"], provenance=inputs["provenance"], replaced=inputs["replaced"], presence=inputs["presence"],
             sites=inputs["sites"], include=include, unreferenced=inputs["unreferenced"], lang=lang,
         )
@@ -1085,9 +1081,11 @@ class Worker:
             log.warning("report %s: the PDF could not be made", brand_id, exc_info=True)
             pdf_problem = browser_problem(exc) or f"{type(exc).__name__}: {str(exc).splitlines()[0][:200] if str(exc) else ''}"
         saved_id = self._store_report(ctx, storage, org_id, brand_id, within_days, files, pdf, inputs, include, lang)
+        missing = files.summary.get("thumbs_missing") or 0
+        gaps = f" {missing} vignette(s) n'ont pas pu être lues : elles sont vides dans le rapport." if missing else ""
         if pdf_problem:
-            return f"Rapport prêt, sans PDF ({pdf_problem}).", {"report_id": str(saved_id), "pdf": False}
-        return "Rapport prêt.", {"report_id": str(saved_id)}
+            return f"Rapport prêt, sans PDF ({pdf_problem}).{gaps}", {"report_id": str(saved_id), "pdf": False}
+        return f"Rapport prêt.{gaps}", {"report_id": str(saved_id)}
 
     def _report_inputs(self, org_id: uuid.UUID, brand_id: uuid.UUID, config: Config, site_ids: set[str], unreferenced: bool) -> dict:
         """What the report is made of, narrowed to the site versions `site_ids` (all when empty)."""
@@ -1136,6 +1134,28 @@ class Worker:
                        "files": {name: f"{base}/{name}" for name, (data, _) in extra.items() if data}},
                 generated_by=uuid.UUID(created_by) if created_by else None,
             )
+
+
+THUMB_ATTEMPTS = 3  # a report reads thousands of thumbnails at once: Storage may refuse or drop a few, they are asked again
+
+
+def thumb_loader(storage) -> Callable[[tuple], Optional[bytes]]:
+    """Reads a (bucket, path) thumbnail for the report, asking again after a refusal or a dropped connection (0.5 s, then 1.5 s).
+    The last error goes up to `report._load_thumbs`, which counts it and leaves the square empty."""
+    def load(key: tuple) -> Optional[bytes]:
+        bucket, path = key
+        if not path:
+            return None
+        for attempt in range(THUMB_ATTEMPTS):
+            try:
+                return cloud_storage.download(storage, bucket, path)
+            except Exception:  # noqa: BLE001 - asked again; the last attempt's error is raised
+                if attempt == THUMB_ATTEMPTS - 1:
+                    raise
+                time.sleep(0.5 * 3 ** attempt)
+        return None
+
+    return load
 
 
 def unreferenced_items(groups: list[dict], site_ids: set[str]) -> list[dict]:

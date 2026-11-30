@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import csv
 import io
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -37,6 +38,7 @@ from nyra.pdf import marker as pdf_marker
 from nyra.report_text import LANGS, translator
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
+log = logging.getLogger("nyra.report")
 
 STATUS_EXPIRED = "expire"
 STATUS_URGENT = "<30j"
@@ -431,14 +433,20 @@ def _load_thumbs(keys: set, loader: Callable[[Any], Optional[bytes]]) -> dict[An
     if not keys:
         return {}
 
+    failures: list[str] = []
+
     def one(key):
         try:
             return key, _data_uri(loader(key))
-        except Exception:  # noqa: BLE001 - same: one missing image must not sink the report
+        except Exception as exc:  # noqa: BLE001 - one missing image must not sink the report: counted and logged below
+            failures.append(f"{type(exc).__name__}: {exc}"[:300])
             return key, None
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        return dict(pool.map(one, keys))
+        loaded = dict(pool.map(one, keys))
+    if failures:
+        log.warning("%d of %d thumbnails could not be read for the report; first error: %s", len(failures), len(keys), failures[0])
+    return loaded
 
 
 def _day(value: Any) -> str:
@@ -642,6 +650,7 @@ def build_report(
         "soon_online": len({row["group"]["reference_id"] for row in rows if row["section"] == "soon"}),
         "unreferenced": len({item.get("key", item["name"]) for item in unreferenced}),
         "pages": sum(len(rubric["pages"]) for owner in versions for rubric in owner["rubrics"]),
+        "thumbs_missing": sum(not thumbs.get(key) for key in _thumb_keys(versions, thumbs)),  # shown as an empty square
     })
     scope = [site.get("label") or site["url"] for site in sites]
     html, print_html = _render_html(versions=versions, within_days=within_days, stats=stats, summary=summary, thumbs=thumbs,
