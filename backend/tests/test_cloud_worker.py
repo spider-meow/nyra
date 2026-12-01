@@ -1434,3 +1434,27 @@ def test_a_report_thumbnail_is_asked_again_before_it_is_given_up(monkeypatch):
     with pytest.raises(ConnectionError):
         load(("site-images", "b.jpg"))
     assert len(calls) == worker_module.THUMB_ATTEMPTS and load(("site-images", None)) is None
+
+
+def test_a_report_of_the_whole_domain_leaves_the_pages_of_the_markets_to_their_addresses(worker, cloud_database_url, cloud_org, cloud_brand,
+                                                                                         fake_storage_client, monkeypatch):
+    monkeypatch.setattr(worker_module, "report_pdf", lambda html, footer: b"%PDF-fake")
+    with cloud_db.connect(cloud_database_url) as conn:
+        whole = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/", label="INT")
+        us = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/en-us/", label="US")
+        ref = _add_reference(conn, fake_storage_client, cloud_org, cloud_brand, "us-only.jpg", _image_bytes(1))
+        img = _add_site_image(conn, fake_storage_client, cloud_org, whole, "https://t.test/en-us/shop/a.jpg", _image_bytes(1))
+        cloud_db.write_matches(conn, cloud_org, [(ref, img, "phash", 1.0, "haut")])
+    html = {}
+    for site, site_id in (("INT", whole), ("US", us)):  # one report at a time: a second one waits for the first
+        with cloud_db.connect(cloud_database_url) as conn:
+            job = cloud_jobs.enqueue(conn, org_id=cloud_org, brand_id=cloud_brand, kind="report",
+                                     params={"within_days": 3650, "site_ids": [str(site_id)]})
+        assert worker.run_once()
+        finished = _job(cloud_database_url, cloud_brand, job["id"])
+        assert finished["status"] == "done", finished
+        with cloud_db.connect(cloud_database_url) as conn:
+            saved = cloud_db.get_report(conn, cloud_brand, uuid.UUID(finished["result"]["report_id"]))
+        html[site] = fake_storage_client.store[("reports", saved["storage_path_html"])].decode("utf-8")
+    assert "us-only.jpg" not in html["INT"] and ">/en-us</h3>" not in html["INT"]  # read by INT, but a page of US
+    assert "us-only.jpg" in html["US"] and ">/shop</h3>" in html["US"]
