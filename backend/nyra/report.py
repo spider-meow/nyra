@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Optional, Sequence
+from typing import Any, Callable, Collection, Optional, Sequence
 from urllib.parse import urlparse
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -340,17 +340,37 @@ def _rubric_key(name: str) -> tuple[int, str]:
     return (0 if name == "/" else 2 if name == NO_PAGE else 1, name.lower())
 
 
-def by_place(rows: list[dict], unreferenced: Sequence[dict], sites: Sequence[dict]) -> list[dict]:
+def owner_finder(sites: Sequence[dict]) -> Callable[[str], Optional[dict]]:
+    """The site version a page belongs to: the most precise address of the brand that covers it. `/en-us/x` belongs to the
+    address `/en-us/`, even when the address of the whole domain read it too (INT next to US, UK, FR). None: no address covers it."""
+    from nyra.crawl import same_site
+
+    ranked = sorted(sites, key=lambda site: -len(urlparse(site["url"]).path.rstrip("/")))
+    found: dict[str, Optional[dict]] = {}
+
+    def owner(page: str) -> Optional[dict]:
+        if page not in found:
+            found[page] = next((site for site in ranked if same_site(page, site["url"])), None)
+        return found[page]
+
+    return owner
+
+
+def by_place(rows: list[dict], unreferenced: Sequence[dict], sites: Sequence[dict], selected: Optional[Collection[str]] = None) -> list[dict]:
     """The report's body: site versions (in the order of `sites`, then the unknown ones), each with its rubriques ("/" first,
     then alphabetical) and their pages (alphabetical), each page with its rows (`page_rows`) and its images not in the library.
-    `unreferenced`: one dict per image and page (`site_id`, `page`, or no page for an image shown on many pages). A page's
-    version is its row's `site_id`; without one (the offline CLI), its host."""
+    `unreferenced`: one dict per image and page (`site_id`, `page`, or no page for an image shown on many pages). A page belongs
+    to the most precise address of `sites` that covers it (`owner_finder`), else to its row's `site_id`, else (the offline CLI)
+    to its host. `selected`: the ids of the versions the report shows (None: all); the pages of the others are left out."""
     known = {str(site["id"]): site for site in sites}
     order = {key: i for i, key in enumerate(known)}
     versions: dict[str, dict] = {}
+    owner_of = owner_finder(sites)
 
-    def version(site_id: Any, page: str) -> dict:
-        site = known.get(str(site_id)) if site_id else None
+    def version(site_id: Any, page: str) -> Optional[dict]:
+        site = (owner_of(page) if page else None) or (known.get(str(site_id)) if site_id else None)
+        if site is not None and selected is not None and str(site["id"]) not in selected:
+            return None
         if site is None:
             host = urlparse(page).netloc if page else ""
             site = {"id": host or "?", "label": host or "Site inconnu", "url": f"https://{host}/" if host else ""}
@@ -365,11 +385,16 @@ def by_place(rows: list[dict], unreferenced: Sequence[dict], sites: Sequence[dic
         return pages.setdefault(page, {"url": page, "path": path if page else NO_PAGE, "rows": [], "unreferenced": [], "read_on": ""})
 
     for row in rows:
-        target = entry(version(row.get("site_id"), row["page"]), row["page"])
+        owner = version(row.get("site_id"), row["page"])
+        if owner is None:
+            continue
+        target = entry(owner, row["page"])
         target["rows"].append(row)
         target["read_on"] = target["read_on"] or row["read_on"]
     for item in unreferenced:
         owner = version(item.get("site_id"), item.get("page") or "")
+        if owner is None:
+            continue
         if item.get("page"):
             entry(owner, item["page"])["unreferenced"].append(item)
         else:
@@ -615,6 +640,7 @@ def build_report(
     replaced: frozenset = frozenset(),
     presence: Optional[dict] = None,
     sites: Sequence[dict] = (),
+    selected: Optional[Collection[str]] = None,
     include: Sequence[str] = tuple(INCLUDE),
     unreferenced: Sequence[dict] = (),
     lang: str = "fr",
@@ -623,6 +649,7 @@ def build_report(
     ((oldest, newest) of the last finished read of each site). Both are printed in the HTML footer and in two columns of each CSV.
     `sites` (id, label, url) are the site versions the report covers, in their order; `include` what it shows (`INCLUDE`);
     `unreferenced` the images not in the library, one dict per image and page (`by_place`), with `thumb` and `name`;
+    `selected` the ids of the versions shown (None: all of `sites`), each page going to the most precise address that covers it;
     `lang` the language of the HTML and the PDF (`report_text.LANGS`; the CSV files stay in French).
     The caller narrows the rows to the versions asked for; the CSV of the matches keeps every row of those versions."""
     provenance = provenance or {}
@@ -637,7 +664,7 @@ def build_report(
     rows = page_rows(groups, presence or {}, replaced)
     shown = {INCLUDE[name] for name in include if INCLUDE[name]}
     unreferenced = list(unreferenced) if "unreferenced" in include else []
-    versions = by_place([row for row in rows if row["section"] in shown], unreferenced, sites)
+    versions = by_place([row for row in rows if row["section"] in shown], unreferenced, sites, selected)
 
     thumbs = _load_thumbs(set(_thumb_keys(versions)), thumb_loader)
     thumbs |= _load_thumbs(set(_thumb_keys(versions, thumbs)) - thumbs.keys(), thumb_loader)  # the library's image where the site's failed
@@ -652,7 +679,7 @@ def build_report(
         "pages": sum(len(rubric["pages"]) for owner in versions for rubric in owner["rubrics"]),
         "thumbs_missing": sum(not thumbs.get(key) for key in _thumb_keys(versions, thumbs)),  # shown as an empty square
     })
-    scope = [site.get("label") or site["url"] for site in sites]
+    scope = [site.get("label") or site["url"] for site in sites if selected is None or str(site["id"]) in selected]
     html, print_html = _render_html(versions=versions, within_days=within_days, stats=stats, summary=summary, thumbs=thumbs,
                                     organization=organization, stamp=stamp, suspect_sites=provenance.get("suspect_sites") or (),
                                     include=include, scope=scope, lang=lang, read_at=provenance.get("read_at"))

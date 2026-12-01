@@ -1281,11 +1281,13 @@ def record_read_health(conn: psycopg.Connection, run_id: uuid.UUID, stats: Crawl
     if row is None:
         raise ValueError(f"crawl run {run_id} not found")
     # The best of the last reads, not the last one alone: a broken read followed by another broken one is still caught.
-    # A read with no page read (an empty resume) says nothing about the site: it does not count.
+    # A read with no page read (an empty resume) says nothing about the site: it does not count. Only reads of the same scope
+    # compare: a read that leaves more pages to more precise addresses (`excluded_addresses`) sees fewer images, and is not broken.
     baseline = conn.execute(
         """SELECT max(images_known_seen) AS seen FROM (SELECT images_known_seen FROM crawl_runs
-               WHERE site_id = %s AND status = 'done' AND pages_ok > 0 AND started_at < %s ORDER BY started_at DESC LIMIT %s) last""",
-        (row["site_id"], row["started_at"], BASELINE_READS),
+               WHERE site_id = %s AND status = 'done' AND pages_ok > 0 AND started_at < %s
+                 AND COALESCE(metrics -> 'excluded_addresses', '[]'::jsonb) = %s::jsonb ORDER BY started_at DESC LIMIT %s) last""",
+        (row["site_id"], row["started_at"], json.dumps(stats.excluded_addresses), BASELINE_READS),
     ).fetchone()["seen"]
     reason = suspect_reason(health, row["known_seen"], baseline)
     conn.execute(

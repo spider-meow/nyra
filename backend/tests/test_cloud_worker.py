@@ -1434,3 +1434,70 @@ def test_a_report_thumbnail_is_asked_again_before_it_is_given_up(monkeypatch):
     with pytest.raises(ConnectionError):
         load(("site-images", "b.jpg"))
     assert len(calls) == worker_module.THUMB_ATTEMPTS and load(("site-images", None)) is None
+
+
+def test_a_report_of_the_whole_domain_leaves_the_pages_of_the_markets_to_their_addresses(worker, cloud_database_url, cloud_org, cloud_brand,
+                                                                                         fake_storage_client, monkeypatch):
+    monkeypatch.setattr(worker_module, "report_pdf", lambda html, footer: b"%PDF-fake")
+    with cloud_db.connect(cloud_database_url) as conn:
+        whole = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/", label="INT")
+        us = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/en-us/", label="US")
+        ref = _add_reference(conn, fake_storage_client, cloud_org, cloud_brand, "us-only.jpg", _image_bytes(1))
+        img = _add_site_image(conn, fake_storage_client, cloud_org, whole, "https://t.test/en-us/shop/a.jpg", _image_bytes(1))
+        cloud_db.write_matches(conn, cloud_org, [(ref, img, "phash", 1.0, "haut")])
+    html = {}
+    for site, site_id in (("INT", whole), ("US", us)):  # one report at a time: a second one waits for the first
+        with cloud_db.connect(cloud_database_url) as conn:
+            job = cloud_jobs.enqueue(conn, org_id=cloud_org, brand_id=cloud_brand, kind="report",
+                                     params={"within_days": 3650, "site_ids": [str(site_id)]})
+        assert worker.run_once()
+        finished = _job(cloud_database_url, cloud_brand, job["id"])
+        assert finished["status"] == "done", finished
+        with cloud_db.connect(cloud_database_url) as conn:
+            saved = cloud_db.get_report(conn, cloud_brand, uuid.UUID(finished["result"]["report_id"]))
+        html[site] = fake_storage_client.store[("reports", saved["storage_path_html"])].decode("utf-8")
+    assert "us-only.jpg" not in html["INT"] and ">/en-us</h3>" not in html["INT"]  # read by INT, but a page of US
+    assert "us-only.jpg" in html["US"] and ">/shop</h3>" in html["US"]
+
+
+def test_the_read_of_the_whole_domain_leaves_the_markets_to_their_addresses(worker, cloud_database_url, cloud_org, cloud_brand,
+                                                                            fake_storage_client, monkeypatch):
+    seen = {}
+
+    def fake_crawl(url, store, config, **kwargs):
+        seen[url] = kwargs["exclude"]
+        return worker_module.CrawlStats(excluded_addresses=list(kwargs["exclude"]))
+
+    monkeypatch.setattr(worker_module, "crawl_site", fake_crawl)
+    with cloud_db.connect(cloud_database_url) as conn:
+        whole = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/", label="INT")
+        us = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/en-us/", label="US")
+        job = cloud_jobs.enqueue(conn, org_id=cloud_org, brand_id=cloud_brand, kind="crawl", params={"fresh": True, "then_match": False})
+    assert worker.run_once()
+    assert _job(cloud_database_url, cloud_brand, job["id"])["status"] == "done"
+    assert seen == {"https://t.test/": ["https://t.test/en-us/"], "https://t.test/en-us/": []}
+
+    with cloud_db.connect(cloud_database_url) as conn:
+        # The old copy INT keeps of a page of US says nothing about it once US has the page: the visual's page is US's.
+        ref = _add_reference(conn, fake_storage_client, cloud_org, cloud_brand, "us.jpg", _image_bytes(1))
+        img = _add_site_image(conn, fake_storage_client, cloud_org, whole, "https://t.test/en-us/a.jpg", _image_bytes(1))
+        cloud_db.write_matches(conn, cloud_org, [(ref, img, "phash", 1.0, "haut")])
+        page = "https://t.test/en-us/a.jpg/page"
+        assert (ref, page) in cloud_presence.page_states(conn, cloud_brand)
+        conn.execute("INSERT INTO pages (org_id, site_id, url, status) VALUES (%s, %s, %s, 'done')", (cloud_org, us, page))
+        assert (ref, page) not in cloud_presence.page_states(conn, cloud_brand)
+
+
+def test_a_read_is_compared_only_with_reads_of_the_same_scope(cloud_database_url, cloud_org, cloud_brand):
+    with cloud_db.connect(cloud_database_url) as conn:
+        site = cloud_db.create_site(conn, org_id=cloud_org, brand_id=cloud_brand, url="https://t.test/")
+        for n in range(40):  # known for days; only 10 of them seen by the new read (the other 30 were on the markets' pages)
+            conn.execute("INSERT INTO site_images (org_id, site_id, url, storage_path, first_seen, last_seen) VALUES "
+                         "(%s, %s, %s, 'x', now() - interval '5 days', now() - make_interval(days => %s))", (cloud_org, site, f"https://t.test/i{n}", 0 if n < 10 else 2))
+        conn.execute("INSERT INTO crawl_runs (org_id, site_id, status, started_at, pages_ok, images_seen, images_known_seen, metrics) "
+                     "VALUES (%s, %s, 'done', now() - interval '2 days', 5, 40, 40, '{}')", (cloud_org, site))  # read the whole domain, markets included
+        run = cloud_db.start_crawl_run(conn, org_id=cloud_org, site_id=site, triggered_by=None)
+        conn.execute("UPDATE crawl_runs SET started_at = now() - interval '1 hour' WHERE id = %s", (run,))
+        narrower = worker_module.CrawlStats(pages_visited=5, pages_ok=5, http_statuses={"200": 5}, excluded_addresses=["https://t.test/en-us/"])
+        assert cloud_db.record_read_health(conn, run, narrower) is None  # 10 of 40 seen again, but the markets are no longer read
+        assert "images déjà connues" in cloud_db.record_read_health(conn, run, worker_module.CrawlStats(pages_visited=5, pages_ok=5, http_statuses={"200": 5}))

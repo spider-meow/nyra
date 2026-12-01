@@ -45,7 +45,7 @@ from PIL import Image
 from nyra import fetch, netguard, observability
 from nyra import report as report_module
 from nyra.config import Config, load_config, with_overrides
-from nyra.crawl import BrowserUnavailable, CrawlStats, crawl_pages, crawl_site, normalize_url
+from nyra.crawl import BrowserUnavailable, CrawlStats, crawl_pages, crawl_site, narrower_addresses, normalize_url
 from nyra.estimate import remaining_seconds
 from nyra.match import MatchStopped, compute_clip_embeddings, compute_flip_hashes, run_matching, warm_clip
 from nyra.packshots import edge_uniformity
@@ -909,7 +909,7 @@ class Worker:
             stats = crawl_site(
                 site["url"], store, config, max_pages=limit,
                 embedder=lambda images: compute_clip_embeddings(images, config.match),
-                resume=not params.get("fresh", False), progress=progress, should_stop=ctx.should_stop, skip=skip,
+                resume=not params.get("fresh", False), progress=progress, should_stop=ctx.should_stop, skip=skip, exclude=self._narrower(site),
             )
         except netguard.BlockedURL as exc:
             with cloud_db.connect(self.database_url) as conn:
@@ -1055,6 +1055,12 @@ class Worker:
                 (brand_id,),
             ).fetchone()["e"]
 
+    def _narrower(self, site: dict) -> list[str]:
+        """The other addresses of the brand inside this one (`/en-us/` inside the whole domain): their pages are theirs to read."""
+        with cloud_db.connect(self.database_url) as conn:
+            others = [row["url"] for row in cloud_db.list_sites(conn, site["brand_id"]) if row["id"] != site["id"]]
+        return narrower_addresses(site["url"], others)
+
     def _report(self, ctx: JobContext, org_id: uuid.UUID, brand_id: uuid.UUID, params: dict) -> tuple[str, dict]:
         """The report of the site versions asked for (`site_ids`, all when none) and of what it should hold (`include`, see
         `report.INCLUDE`): an HTML page, its PDF (`nyra.pdf`, printed by this worker's Chromium) and the CSV files."""
@@ -1070,7 +1076,7 @@ class Worker:
         files = report_module.build_report(
             inputs["matches"], inputs["unmatched"], within_days=within_days, stats=inputs["stats"], thumb_loader=thumb_loader(storage),
             organization=inputs["title"], provenance=inputs["provenance"], replaced=inputs["replaced"], presence=inputs["presence"],
-            sites=inputs["sites"], include=include, unreferenced=inputs["unreferenced"], lang=lang,
+            sites=inputs["sites"], selected=inputs["selected"], include=include, unreferenced=inputs["unreferenced"], lang=lang,
         )
         ctx.report("Mise en page du PDF…", {"phase": "report"}, force=True)
         pdf, pdf_problem = None, None
@@ -1088,14 +1094,17 @@ class Worker:
         return f"Rapport prêt.{gaps}", {"report_id": str(saved_id)}
 
     def _report_inputs(self, org_id: uuid.UUID, brand_id: uuid.UUID, config: Config, site_ids: set[str], unreferenced: bool) -> dict:
-        """What the report is made of, narrowed to the site versions `site_ids` (all when empty)."""
+        """What the report is made of, narrowed to the site versions `site_ids` (all when empty). A page counts for the most precise
+        address that covers it (`report.owner_finder`): a page of `/en-us/` read by the address of the whole domain is US's, not INT's."""
         with cloud_db.connect(self.database_url) as conn:
             org = cloud_db.get_organization(conn, org_id)
             brand = cloud_db.get_brand(conn, org_id, brand_id)
             sites = [{"id": str(row["id"]), "label": row["label"] or "", "url": row["url"]} for row in cloud_db.list_sites(conn, brand_id)]
-            sites = [site for site in sites if not site_ids or site["id"] in site_ids]
-            wanted = {site["id"] for site in sites}
-            matches = [row for row in cloud_db.match_rows(conn, brand_id) if str(row["site_id"]) in wanted]
+            wanted = {site["id"] for site in sites if not site_ids or site["id"] in site_ids}
+            owner_of = report_module.owner_finder(sites)
+            matches = [row for row in cloud_db.match_rows(conn, brand_id)
+                       if any(str((owner_of(page) or {}).get("id", row["site_id"])) in wanted for page in row["pages"])
+                       or (not row["pages"] and str(row["site_id"]) in wanted)]
             unmatched = cloud_db.unmatched_rows(conn, brand_id)
             stats = asdict(cloud_db.get_stats(conn, brand_id))
             provenance = cloud_db.report_provenance(conn, brand_id)
@@ -1110,8 +1119,9 @@ class Worker:
             row["site_thumb"] = (cloud_storage.BUCKET_SITE_IMAGES, row["site_thumb_path"] or row["site_storage_path"])
         for row in unmatched:
             row["ref_thumb"] = (cloud_storage.BUCKET_REFS, row["ref_thumb_path"] or row["ref_storage_path"])
-        return {"title": report_title(org, brand), "sites": sites, "matches": matches, "unmatched": unmatched, "stats": stats,
-                "provenance": provenance, "replaced": replaced, "presence": presence, "unreferenced": unreferenced_items(groups, wanted)}
+        return {"title": report_title(org, brand), "sites": sites, "selected": wanted, "matches": matches, "unmatched": unmatched,
+                "stats": stats, "provenance": provenance, "replaced": replaced, "presence": presence,
+                "unreferenced": unreferenced_items(groups, wanted, owner_of)}
 
     def _store_report(self, ctx: JobContext, storage, org_id: uuid.UUID, brand_id: uuid.UUID, within_days: int,
                       files: "report_module.ReportFiles", pdf: Optional[bytes], inputs: dict, include: list[str], lang: str) -> uuid.UUID:
@@ -1125,7 +1135,8 @@ class Worker:
             cloud_storage.upload(storage, cloud_storage.BUCKET_REPORTS, path, data, content_type=kind)
         created_by = ctx.job.get("created_by")
         summary = {k: v for k, v in files.summary.items() if k != "upcoming"}
-        scope = {"sites": [site["label"] or site["url"] for site in inputs["sites"]], "include": include, "lang": lang}
+        scope = {"sites": [site["label"] or site["url"] for site in inputs["sites"] if site["id"] in inputs["selected"]], "include": include,
+                 "lang": lang}
         with cloud_db.connect(self.database_url) as conn:
             return cloud_db.create_report(
                 conn, org_id=org_id, brand_id=brand_id, within_days=within_days, storage_path_html=paths["html"],
@@ -1158,9 +1169,10 @@ def thumb_loader(storage) -> Callable[[tuple], Optional[bytes]]:
     return load
 
 
-def unreferenced_items(groups: list[dict], site_ids: set[str]) -> list[dict]:
+def unreferenced_items(groups: list[dict], site_ids: set[str], owner_of: Callable[[str], Optional[dict]] = lambda page: None) -> list[dict]:
     """The images of « À qualifier » (`unreferenced_images`) as the report takes them: one per image and page of the versions
-    `site_ids`; an image on more pages than `report.EVERYWHERE_PAGES` comes once per version, with no page."""
+    `site_ids`, a page going to its owner (`report.owner_finder`); an image on more pages than `report.EVERYWHERE_PAGES` comes
+    once per version that read it, with no page."""
     items: dict[tuple, dict] = {}
     for group in groups:
         lead = group["lead"]
@@ -1168,13 +1180,15 @@ def unreferenced_items(groups: list[dict], site_ids: set[str]) -> list[dict]:
                 "thumb": (cloud_storage.BUCKET_SITE_IMAGES, lead["thumb_path"] or lead["storage_path"])}
         for row in group["rows"]:
             site = str(row["site_id"])
-            if site not in site_ids:
-                continue
             if (row["page_count"] or 0) > report_module.EVERYWHERE_PAGES:
+                if site not in site_ids:
+                    continue
                 items.setdefault((site, None, base["key"]), {**base, "site_id": site, "page": None, "page_count": row["page_count"]})
                 continue
             for page in row["pages"]:
-                items.setdefault((site, page, base["key"]), {**base, "site_id": site, "page": page, "page_count": row["page_count"]})
+                owner = str((owner_of(page) or {}).get("id", site))
+                if owner in site_ids:
+                    items.setdefault((owner, page, base["key"]), {**base, "site_id": owner, "page": page, "page_count": row["page_count"]})
     return list(items.values())
 
 

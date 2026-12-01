@@ -88,6 +88,10 @@ def _pages(only_reference: bool, redirects: bool) -> str:
     LEFT JOIN LATERAL (SELECT c.started_at AS read_at, c.suspect FROM crawl_runs c WHERE c.site_id = s.id AND c.status = 'done'
                        ORDER BY c.started_at DESC LIMIT 1) rd ON true
     WHERE {"m.reference_id = %(ref)s" if only_reference else "TRUE"} AND s.brand_id = %(brand)s AND v.decision IS DISTINCT FROM 'ecarte'
+      -- The copy a wider address keeps of a page that a more precise address of the brand has too (`/en-us/x` under the whole domain
+      -- next to US): the page is US's (`crawl.narrower_addresses`), and the wider address no longer reads it, so its copy says nothing.
+      AND NOT EXISTS (SELECT 1 FROM sites o JOIN pages q ON q.site_id = o.id AND q.url = p.url
+                      WHERE o.brand_id = s.brand_id AND o.id <> s.id AND length(o.url) > length(s.url))
     GROUP BY m.reference_id, p.id, p.url, s.id, p.status, p.links_tracked, p.http_status, p.crawled_at, p.read_started_at, rd.read_at, rd.suspect
 """
 

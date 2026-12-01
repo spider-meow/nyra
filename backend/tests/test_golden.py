@@ -530,3 +530,22 @@ def test_thumbnails_that_cannot_be_read_are_counted():
             _row("b", _hit(2, pages=["https://ex.com/p"]), expiry="2025-12-01")]
     files = report.build_report(rows, [], within_days=3650, stats={}, thumb_loader=_thumbs, today=date(2026, 1, 1))
     assert files.summary["thumbs_missing"] == 1  # neither the site's image nor the library's could be read: one empty square
+
+
+def test_a_page_belongs_to_the_most_precise_address_that_covers_it():
+    sites = [{"id": "int", "label": "INT", "url": "https://ex.com/"}, {"id": "us", "label": "US", "url": "https://ex.com/en-us/"}]
+    pages = ["https://ex.com/en-us/shop/a", "https://ex.com/cocktails/b"]  # both read by INT, the address of the whole domain
+    rows = [{**_row("old", _hit(1, pages=pages), expiry="2025-12-01"), "site_id": "int"}]
+
+    def html(selected=None):
+        return report.build_report(rows, [], within_days=3650, stats={}, thumb_loader=_thumbs, today=date(2026, 1, 1), sites=sites,
+                                   selected=selected).html.decode("utf-8")
+
+    every = html()
+    assert ">/shop</h3>" in every and ">/en-us</h3>" not in every and ">/cocktails</h3>" in every  # /en-us/ is US's, not a rubrique of INT
+    assert every.index(">INT</h2>") < every.index(">/cocktails</h3>") < every.index(">US</h2>") < every.index(">/shop</h3>")
+    only_int = html({"int"})
+    assert ">/cocktails</h3>" in only_int and "/en-us/shop/a" not in only_int and ">US</h2>" not in only_int
+    assert "/en-us/shop/a" in html({"us"}) and ">/cocktails</h3>" not in html({"us"})
+    owner = report.owner_finder(sites)
+    assert owner("https://ex.com/en-usa/x")["id"] == "int" and owner("https://other.com/") is None

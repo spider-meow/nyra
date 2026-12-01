@@ -224,14 +224,20 @@ def same_site(url: str, site: str) -> bool:
     return path == prefix or path.startswith(prefix + "/")
 
 
+def narrower_addresses(url: str, others: Sequence[str]) -> list[str]:
+    """The addresses among `others` that lie inside `url` (`/en-us/` inside the whole domain): a read of `url` leaves their pages
+    to them, so a page of the brand is read once, by the most precise address that covers it."""
+    return sorted(other for other in others if same_site(other, url) and not same_site(url, other))
+
+
 def overlap_warning(url: str, others: Sequence[str]) -> Optional[str]:
-    """A sentence when `url` contains another address of the brand or is contained by one: the wider address still
-    reads the narrower one's pages, which are then read twice (and counted twice in the month's pages)."""
+    """A sentence when `url` contains another address of the brand or is contained by one: the wider address leaves the
+    narrower one's pages to it (`narrower_addresses`), so they are read once, under the narrower address."""
     for other in others:
         if same_site(other, url) and not same_site(url, other):
-            return f"Cette adresse contient déjà {other} : ses pages seront lues deux fois (et comptées deux fois dans le quota)."
+            return f"Cette adresse contient déjà {other} : ses pages restent lues et rangées sous {other}, pas sous celle-ci."
         if same_site(url, other) and not same_site(other, url):
-            return f"{other} contient déjà cette adresse : ses pages seront lues deux fois (et comptées deux fois dans le quota)."
+            return f"{other} contient déjà cette adresse : ses pages seront lues et rangées sous celle-ci, plus sous {other}."
     return None
 
 
@@ -592,6 +598,8 @@ class CrawlStats:
     pages_failed: int = 0
     pages_redirected: int = 0      # the address answered with another page: read, but not recorded as itself
     pages_left_scope: int = 0      # redirected out of the address's path: neither its links nor its images are taken
+    pages_excluded: int = 0        # inside a more precise address of the brand (`narrower_addresses`): left to it, not read
+    excluded_addresses: list[str] = field(default_factory=list)  # those addresses: a read is compared with reads of the same scope
     pages_ok: int = 0              # read with success: 2xx, the page asked for, no consent wall
     pages_walled: int = 0          # a consent notice still hid the page after we tried to close it (CONSENT_WALL)
     browser_restarts: int = 0      # Chromium (or its driver) died and was started again
@@ -625,6 +633,7 @@ class CrawlStats:
             "downloads", "downloads_failed", "bytes_downloaded", "bytes_new", "thumb_bytes_new", "pixels_new",
             "formats_new", "discover_seconds", "render_seconds", "download_seconds", "process_seconds",
             "embed_seconds", "embedded", "store_seconds", "model_load_seconds", "duration_seconds", "blocked_by_guard",
+            "pages_excluded", "excluded_addresses",
         )
         out = {key: getattr(self, key) for key in keys}
         for key, value in out.items():
@@ -703,7 +712,7 @@ Embedder = Callable[[list[Image.Image]], list[np.ndarray]]
 class _Crawl:
     def __init__(self, site_url: str, store: CrawlStore, config: Config, *, max_pages: int,
                  embedder: Optional[Embedder], resume: bool, progress, should_stop, follow_links: bool = True,
-                 skip: Collection[str] = ()):
+                 skip: Collection[str] = (), exclude: Sequence[str] = ()):
         self.site_url = normalize_url(site_url)
         self.netloc = urlparse(self.site_url).netloc
         self.store = store
@@ -714,7 +723,8 @@ class _Crawl:
         self.follow_links = follow_links
         self.progress = progress
         self.should_stop = should_stop or (lambda: False)
-        self.stats = CrawlStats()
+        self.stats = CrawlStats(excluded_addresses=sorted(exclude))
+        self.excluded: set[str] = set()  # pages met inside an address of `exclude`, counted once
         self.lock = threading.Lock()
         self.queue: deque[str] = deque()
         self.queued: set[str] = set()
@@ -760,6 +770,11 @@ class _Crawl:
         self.stats.pages_queued = len(self.queue)
 
     def enqueue(self, url: str) -> None:
+        if any(same_site(url, other) for other in self.stats.excluded_addresses):
+            if url not in self.excluded:
+                self.excluded.add(url)
+                self.stats.pages_excluded += 1
+            return
         if url not in self.visited and url not in self.queued:
             self.queued.add(url)
             self.queue.append(url)
@@ -1108,16 +1123,18 @@ def crawl_site(
     progress: Optional[Callable[[CrawlStats], None]] = None,
     should_stop: Optional[Callable[[], bool]] = None,
     skip: Collection[str] = (),
+    exclude: Sequence[str] = (),
 ) -> CrawlStats:
     """Crawl a site: sitemap seeds and the home page, then internal links, up to max_pages.
 
-    Skips pages already crawled when resume=True, and the pages in `skip` (read by an earlier run of the same job, or that stopped
-    the worker). Raises netguard.BlockedURL if the site itself resolves to a non-public address.
+    Skips pages already crawled when resume=True, the pages in `skip` (read by an earlier run of the same job, or that stopped
+    the worker) and those inside an address of `exclude` (`narrower_addresses`). Raises netguard.BlockedURL if the site itself
+    resolves to a non-public address.
     """
     netguard.check_url(site_url)
     limit = min(max_pages or config.crawl.max_pages, config.crawl.max_pages_limit)
     crawl = _Crawl(site_url, store, config, max_pages=limit, embedder=embedder, resume=resume,
-                   progress=progress, should_stop=should_stop, skip=skip)
+                   progress=progress, should_stop=should_stop, skip=skip, exclude=exclude)
     started = time.perf_counter()
     crawl.discover()
     stats = asyncio.run(crawl.run())
