@@ -350,10 +350,25 @@ def test_adding_an_address_warns_when_it_contains_or_is_contained_by_another():
     from nyra.crawl import overlap_warning
 
     assert overlap_warning("https://t.test/en-us/", ["https://t.test/"]) == (
-        "https://t.test/ contient déjà cette adresse : ses pages seront lues deux fois (et comptées deux fois dans le quota).")
+        "https://t.test/ contient déjà cette adresse : ses pages seront lues et rangées sous celle-ci, plus sous https://t.test/.")
     assert "contient déjà https://t.test/en-us/" in overlap_warning("https://t.test/", ["https://t.test/en-us/"])
     assert overlap_warning("https://t.test/en-us/", ["https://t.test/fr/", "https://other.test/"]) is None
     assert overlap_warning("https://t.test/", []) is None
+
+
+def test_a_wider_address_leaves_the_pages_of_a_more_precise_one_to_it():
+    from nyra.config import Config
+    from nyra.crawl import _Crawl, narrower_addresses
+
+    sites = ["https://t.test/", "https://t.test/en-us/", "https://t.test/fr-fr", "https://other.test/"]
+    assert narrower_addresses("https://t.test/", sites) == ["https://t.test/en-us/", "https://t.test/fr-fr"]
+    assert narrower_addresses("https://t.test/en-us/", sites) == []  # a market's own read is unchanged
+    reading = _Crawl("https://t.test/", None, Config(), max_pages=10, embedder=None, resume=False, progress=None, should_stop=None,
+                     exclude=narrower_addresses("https://t.test/", sites))
+    for url in ("https://t.test/en-us/shop", "https://t.test/en-us/shop", "https://t.test/cocktails", "https://t.test/en-usa/x", "https://t.test/fr-fr"):
+        reading.enqueue(url)
+    assert list(reading.queue) == ["https://t.test/cocktails", "https://t.test/en-usa/x"]
+    assert reading.stats.pages_excluded == 2 and reading.stats.metrics()["excluded_addresses"] == ["https://t.test/en-us/", "https://t.test/fr-fr"]
 
 
 # --- AXE-643 and AXE-646: a page's images in waves, and a browser that dies ---------------------------------------------

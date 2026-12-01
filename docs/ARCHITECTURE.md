@@ -213,7 +213,13 @@ the addresses under the path are kept, and `sitemap_urls` counts those), the lin
 only the page that shows them counts. A page of the path that redirects to another path of the same host (`/en-us/` to `/fr/`) is not
 read further (no image, no link) and the job says so (`pages_left_scope`). Nothing already read outside the path is deleted; it just
 leaves the next reads. Adding an address that contains another address of the brand, or is contained by one, answers `warning` (not a
-refusal): the wider address still reads the narrower one's pages, so they are read, and counted in the month's pages, twice. The
+refusal). **A wider address leaves the pages of a narrower one to it** (`crawl.narrower_addresses`, passed by the worker as `exclude`):
+the read of `https://ex.com/` does not read `/en-us/…` when the brand has the address `/en-us/`, neither from the sitemap nor from a
+link, so a page is read, and counted in the month's pages, once (`pages_excluded` and `excluded_addresses` in the run's metrics). The
+copies the wider address kept from before are left in place, never read again, and ignored by the presence (`_pages`: a page that a
+more precise address of the brand has too) and by the report (`report.owner_finder`). A read is judged against the earlier reads of
+the same scope only (`record_read_health` compares `excluded_addresses`): leaving the markets out makes it see fewer images without
+being broken. The
 page « Sites et lectures » shows « Limitée à /en-us/ » on such an address. Out of scope: excluding paths, several paths per address.
 **Changing an address** (« Modifier l'adresse » in « Sites et lectures », `PUT .../sites/{site_id}` with `url` and `label`; without
 `url` only the label changes): the same checks as adding one (http(s), `netguard`, normalised), 409 when another address of the

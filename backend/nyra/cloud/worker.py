@@ -45,7 +45,7 @@ from PIL import Image
 from nyra import fetch, netguard, observability
 from nyra import report as report_module
 from nyra.config import Config, load_config, with_overrides
-from nyra.crawl import BrowserUnavailable, CrawlStats, crawl_pages, crawl_site, normalize_url
+from nyra.crawl import BrowserUnavailable, CrawlStats, crawl_pages, crawl_site, narrower_addresses, normalize_url
 from nyra.estimate import remaining_seconds
 from nyra.match import MatchStopped, compute_clip_embeddings, compute_flip_hashes, run_matching, warm_clip
 from nyra.packshots import edge_uniformity
@@ -909,7 +909,7 @@ class Worker:
             stats = crawl_site(
                 site["url"], store, config, max_pages=limit,
                 embedder=lambda images: compute_clip_embeddings(images, config.match),
-                resume=not params.get("fresh", False), progress=progress, should_stop=ctx.should_stop, skip=skip,
+                resume=not params.get("fresh", False), progress=progress, should_stop=ctx.should_stop, skip=skip, exclude=self._narrower(site),
             )
         except netguard.BlockedURL as exc:
             with cloud_db.connect(self.database_url) as conn:
@@ -1054,6 +1054,12 @@ class Worker:
                                   WHERE s.brand_id = %s) AS e""",
                 (brand_id,),
             ).fetchone()["e"]
+
+    def _narrower(self, site: dict) -> list[str]:
+        """The other addresses of the brand inside this one (`/en-us/` inside the whole domain): their pages are theirs to read."""
+        with cloud_db.connect(self.database_url) as conn:
+            others = [row["url"] for row in cloud_db.list_sites(conn, site["brand_id"]) if row["id"] != site["id"]]
+        return narrower_addresses(site["url"], others)
 
     def _report(self, ctx: JobContext, org_id: uuid.UUID, brand_id: uuid.UUID, params: dict) -> tuple[str, dict]:
         """The report of the site versions asked for (`site_ids`, all when none) and of what it should hold (`include`, see
