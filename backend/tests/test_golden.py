@@ -415,7 +415,7 @@ EXPECTED_SUMMARY = {'confirmed': 4,
  'unreferenced': 0,
  'thumbs_missing': 0}
 
-EXPECTED_HTML_SHA256 = '7722df563a17d34db5d01be72e29738207958fff33773ce8499c6bc63daa0423'
+EXPECTED_HTML_SHA256 = 'c3886c79553117080c676a7d19e40ce4c577b118e03575ef2dbe631a2d0bc89a'
 
 EXPECTED_THUMBS = 4  # distinct thumbnails: each is written once, as a CSS class
 
@@ -522,7 +522,7 @@ def test_the_report_can_be_in_english():
     assert "Expiré" in files.matches_csv.decode("utf-8")  # the CSV files stay in French
     t = translator("en")
     assert (t("expired_since", n=1), t("Redirection temporaire"), t("Page inconnue")) == ("Expired 1 day ago", "Temporary redirect", "Unknown page")
-    assert translator("fr")("n_unref", n=0) == "0 non référencée" and translator("xx")("home") == "/ (accueil)"
+    assert translator("fr")("n_unref", n=0) == "0 sans date d'expiration" and translator("xx")("home") == "/ (accueil)"
 
 
 def test_thumbnails_that_cannot_be_read_are_counted():
@@ -549,3 +549,17 @@ def test_a_page_belongs_to_the_most_precise_address_that_covers_it():
     assert "/en-us/shop/a" in html({"us"}) and ">/cocktails</h3>" not in html({"us"})
     owner = report.owner_finder(sites)
     assert owner("https://ex.com/en-usa/x")["id"] == "int" and owner("https://other.com/") is None
+
+
+def test_tiles_say_when_a_visual_expires_and_that_an_image_has_no_date():
+    page = "https://ex.com/p"
+    rows = [_row("far", _hit(1, pages=[page], confidence="a_verifier"), expiry="2027-06-01"),
+            _row("later", _hit(2, pages=[page], confidence="a_verifier"), expiry="2026-05-01"),
+            _row("near", _hit(3, pages=[page], confidence="a_verifier"), expiry="2026-02-01")]
+    unref = [{"page": page, "thumb": "u", "name": "n.webp", "key": "n"}]
+    for lang, texts in (("en", ("Expires in 365+ days", "Expires in 90+ days", "Expires in 31 days", "Expiration date not provided")),
+                        ("fr", ("Expire dans 365+ j", "Expire dans 90+ j", "Expire dans 31 j", "Date d&#39;expiration non renseignée"))):
+        html = report.build_report(rows, [], within_days=3650, stats={}, thumb_loader=_thumbs, today=date(2026, 1, 1), lang=lang,
+                                   unreferenced=unref).html.decode("utf-8")
+        assert all(text in html for text in texts), lang  # « to check » tiles give their date, never a score
+        assert "%</span>" not in html and "not in the library" not in html.lower() and "bibliothèque</span>" not in html

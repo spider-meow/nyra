@@ -2,6 +2,8 @@
 {%- if group.days_left is none -%}{{ t('date_unknown') }}
 {%- elif group.days_left < 0 -%}{{ t('expired_since', n=-group.days_left) }}
 {%- elif group.days_left == 0 -%}{{ t('expires_today') }}
+{%- elif group.days_left > 365 -%}{{ t('expires_beyond', n=365) }}
+{%- elif group.days_left > 90 -%}{{ t('expires_beyond', n=90) }}
 {%- else -%}{{ t('expires_in', n=group.days_left) }}{%- endif -%}
 {%- endmacro -%}
 {%- macro pic(key, label) -%}<div class="thumb {{ thumb_class.get(key, '') }}" role="img" aria-label="{{ label }}"></div>{%- endmacro -%}
@@ -10,7 +12,7 @@
 <figure class="tile k-{{ row.section }}">
   {{ pic(hit.site_thumb if thumb_class.get(hit.site_thumb) else group.ref_thumb, group.filename) }}
   <figcaption><b>{{ group.filename }}</b>{% if row.also %}<span class="note">{{ t('also', n=row.also) }}</span>{% endif %}
-    <span class="st">{% if row.section == 'check' %}{{ t('to_check_score', n=(hit.score * 100)|round|int) }}{% else %}{{ days(group) }}{% endif %}</span>
+    <span class="st">{{ days(group) }}</span>
     {% if row.presence == 'unknown' %}<span class="note">{{ t(row.reason) if row.reason else t('not_read_again') }}</span>{% endif %}
     {% if group.credit %}<span class="note">{{ group.credit }}</span>{% endif %}
   </figcaption>
