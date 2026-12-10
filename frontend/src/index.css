@@ -198,6 +198,11 @@ a {
   from { opacity: 0; transform: translateY(6px); }
 }
 
+/* Le squelette qui cède sa place au contenu : il s'efface à la vitesse où le contenu arrive. */
+.swap-out {
+  animation: fade-out var(--motion-enter) var(--ease-exit) forwards;
+}
+
 .enter {
   animation: enter var(--motion-enter) var(--ease-enter) calc(var(--i, 0) * 60ms) backwards;
 }

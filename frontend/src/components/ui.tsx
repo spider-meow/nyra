@@ -103,15 +103,15 @@ export function StatusBadge(props: { status: Status; label?: string }) {
 
 const confidenceBars: Record<Confidence, number> = { haut: 3, moyen: 2, a_verifier: 1 };
 
-/** Confidence: an outline with a three-bar gauge. */
+/** Confidence: a three-bar gauge and a word, with no outline. */
 export function ConfidenceBadge(props: { confidence: Confidence; detail?: string }) {
   const bars = confidenceBars[props.confidence];
   return (
     <span
       title={confidenceHelp[props.confidence]}
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap",
-        props.confidence === "a_verifier" ? "border-dashed border-faint text-ink-soft" : "border-line-strong text-ink",
+        "inline-flex items-center gap-2 text-[13px] whitespace-nowrap",
+        props.confidence === "a_verifier" ? "text-ink-soft" : "text-ink",
       )}
     >
       <span className="flex gap-0.5" aria-hidden>
@@ -124,15 +124,15 @@ export function ConfidenceBadge(props: { confidence: Confidence; detail?: string
 }
 
 const decisionTone: Record<Decision, string> = {
-  retenu: "bg-ink text-paper",
-  ecarte: "bg-unknown-soft text-muted line-through decoration-1",
-  traite: "bg-ok-soft text-ok",
+  retenu: "font-medium text-ink",
+  ecarte: "text-muted line-through decoration-1",
+  traite: "text-ok",
 };
 
-/** Decision: a square-cornered block. */
+/** Decision: a word, in the ink for a decision taken and in the muted ink for what is still to confirm. */
 export function DecisionBadge(props: { decision: Decision | null }) {
-  if (!props.decision) return <span className="inline-flex rounded-md border border-dashed border-line-strong px-2 py-px text-xs whitespace-nowrap text-muted">À confirmer</span>;
-  return <span className={cx("inline-flex rounded-md px-2 py-px text-xs font-medium whitespace-nowrap transition-colors", decisionTone[props.decision])}>{decisionLabel[props.decision]}</span>;
+  if (!props.decision) return <span className="inline-flex text-[13px] whitespace-nowrap text-muted">À confirmer</span>;
+  return <span className={cx("inline-flex text-[13px] whitespace-nowrap", decisionTone[props.decision])}>{decisionLabel[props.decision]}</span>;
 }
 
 /** `quiet` is the soft border of the settings; `danger` frames what cannot be undone. */
@@ -211,6 +211,25 @@ export function Checkbox(props: { checked: boolean; onChange: (value: boolean) =
       <span>
         {props.label}
         {props.hint ? <span className="block text-[13px] text-muted">{props.hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+/** A checkbox that reads as a switch: the same props, and the knob slides from one side to the other. */
+export function Switch(props: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean; hint?: ReactNode }) {
+  return (
+    <label className="flex items-start justify-between gap-6 text-sm pointer-coarse:py-2">
+      <span>
+        {props.label}
+        {props.hint ? <span className="block max-w-xl text-[13px] leading-5 text-muted">{props.hint}</span> : null}
+      </span>
+      <input type="checkbox" role="switch" className="peer sr-only" checked={props.checked} disabled={props.disabled} onChange={(event) => props.onChange(event.target.checked)} />
+      <span
+        aria-hidden
+        className="mt-0.5 h-6 w-10 shrink-0 rounded-full bg-ink/20 p-0.5 transition-colors peer-checked:bg-ink peer-checked:[&>span]:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:opacity-40"
+      >
+        <span className="block h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-(--motion-soft) ease-(--ease-enter)" />
       </span>
     </label>
   );

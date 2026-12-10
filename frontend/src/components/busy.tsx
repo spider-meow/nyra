@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { errorMessage } from "../lib/api";
 import { useRefreshing } from "../lib/busy";
+import { usePresence } from "./feedback";
 import { Button, EmptyState, cx } from "./ui";
 
 /**
@@ -10,6 +11,26 @@ import { Button, EmptyState, cx } from "./ui";
  *   `NavProgress` shows the wait);
  * - failure: `LoadError` when there is nothing to show, `RefreshFailed` above the content that is.
  */
+
+/**
+ * The first load handing over to the content: the skeleton fades out over the content while the content fades in, both in the same
+ * place, instead of the skeleton vanishing and the content appearing. `children` is a function so it only runs once there is data.
+ * The skeleton is out of the flow while it leaves (clipped to the content, never pushing it).
+ */
+export function Swap(props: { loading: boolean; skeleton: ReactNode; children: () => ReactNode }) {
+  const skeleton = usePresence(props.loading);
+  if (props.loading) return <>{props.skeleton}</>;
+  return (
+    <div className={cx("relative", skeleton.mounted && "overflow-clip")}>
+      {skeleton.mounted ? (
+        <div aria-hidden inert className="swap-out pointer-events-none absolute inset-x-0 top-0 z-10" onAnimationEnd={skeleton.onAnimationEnd}>
+          {props.skeleton}
+        </div>
+      ) : null}
+      <div className="enter">{props.children()}</div>
+    </div>
+  );
+}
 
 /** Wraps content that stays on screen while a refresh comes (`active`): `aria-busy` and a polite announcement after 200 ms. The content is NOT dimmed and the focus is never moved: the bar at the top of the screen (`NavProgress`) says that something is loading. */
 export function Refreshing(props: { active: boolean; children: ReactNode; label?: string; className?: string }) {
