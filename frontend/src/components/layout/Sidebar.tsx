@@ -1,5 +1,6 @@
 import { NavLink, useLocation, useNavigate, useNavigation } from "react-router";
 import { useAuth } from "../../lib/auth";
+import { LitMark, useLit } from "../../lib/lit";
 import { brandLink, useMe, useOrg } from "../../lib/org";
 import { useExpiredToReplace } from "../../lib/presence";
 import { useOverview } from "../../lib/queries";
@@ -42,10 +43,11 @@ export function useNavItems(): { items: NavItem[]; footerItems: NavItem[] } {
   };
 }
 
+// The lit entry has no fill of its own: the mark of the `Sidebar` slides behind it (`is-lit` is how the mark finds it).
 const navItemClass = (isActive: boolean) =>
   cx(
-    "group flex h-10 items-center gap-2.5 rounded-md px-3 text-sm",
-    isActive ? "bg-yellow font-medium text-ink" : "text-ink-soft hover:bg-sunk hover:text-ink",
+    "group relative flex h-9 items-center gap-2.5 rounded-lg px-3 text-sm",
+    isActive ? "is-lit text-ink" : "text-ink-soft hover:bg-sunk hover:text-ink",
   );
 
 export function NavItems(props: { list: NavItem[]; onNavigate: () => void; end?: boolean }) {
@@ -66,24 +68,8 @@ export function NavItems(props: { list: NavItem[]; onNavigate: () => void; end?:
           <>
             <Icon name={item.icon} className={cx("transition-colors", isPending || (isActive && !loading) ? "text-ink" : "text-muted group-hover:text-ink-soft")} />
             <span className="flex-1">{item.label}</span>
-            {item.expiredCount ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-expired-soft px-1.5 text-[11.5px] font-medium text-expired tabular" title="Expirés">
-                {item.expiredCount}
-              </span>
-            ) : null}
-            {item.count ? (
-              <span
-                className={cx(
-                  "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11.5px] tabular",
-                  item.tone === "alert" && "bg-expired-soft font-medium text-expired",
-                  item.tone === "neutral" && "bg-ink font-medium text-paper",
-                  item.tone === "muted" && "font-normal text-muted",
-                  item.tone === "warn" && "bg-urgent-soft font-medium text-urgent",
-                )}
-              >
-                {item.count}
-              </span>
-            ) : null}
+            {item.expiredCount ? <span className="font-mono text-xs text-expired tabular" title="Expirés">{item.expiredCount}</span> : null}
+            {item.count ? <span className={cx("font-mono text-xs tabular", item.tone === "alert" ? "text-expired" : "text-muted")}>{item.count}</span> : null}
           </>
         )}
       </NavLink>
@@ -142,7 +128,7 @@ function Account(props: { orgs: Organization[] | undefined }) {
   const auth = useAuth();
   const { platformAdmin } = useOrg();
   return (
-    <div className="flex items-center gap-2.5 border-t border-line-strong px-2.5 pt-3.5">
+    <div className="flex items-center gap-2.5 border-t border-line px-2.5 pt-3.5">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-peach text-xs font-semibold text-bark-800" aria-hidden>
         {initials(auth.email ?? "")}
       </span>
@@ -165,9 +151,14 @@ function Account(props: { orgs: Organization[] | undefined }) {
  */
 export function Sidebar(props: { nav: ReturnType<typeof useNavItems>; orgs: Organization[] | undefined; onNavigate: () => void }) {
   const { nav, onNavigate } = props;
+  // One mark for the whole column: it slides from the menu to the foot (Rapports, Réglages) and back. A page that is loading lights its entry at once.
+  const { pathname } = useLocation();
+  const loading = useNavigation().state !== "idle";
+  const lit = useLit<HTMLDivElement>(".is-lit", `${pathname}${loading}`);
   return (
-    <div className="flex h-full flex-col gap-6 px-3.5 py-5">
-      <p className="-mb-3 px-2.5 font-display text-xs leading-none text-muted">Nyra</p>
+    <div ref={lit.root} className="relative flex h-full flex-col gap-6 px-3.5 py-5">
+      <LitMark box={lit.box} armed={lit.armed} className="bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.07)]" />
+      <p className="-mb-3 px-2.5 font-display text-[22px] leading-none text-bark">Nyra</p>
       <BrandSwitcher />
       <nav aria-label="Navigation principale" className="grid gap-0.5">
         <NavItems list={nav.items} onNavigate={onNavigate} />

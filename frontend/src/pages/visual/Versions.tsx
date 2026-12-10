@@ -29,7 +29,7 @@ export function Versions(props: { versions: Version[]; narrowing: Narrowing; onN
                       type="button"
                       aria-pressed={on}
                       onClick={() => props.onNarrow(on ? { site: version.site_id } : { site: version.site_id, section: section.section })}
-                      className={cx("rounded-md border px-2 py-1 font-mono text-xs", on ? "border-ink bg-yellow" : "border-line hover:border-line-strong")}
+                      className={cx("rounded-md border px-2 py-1 font-mono text-xs", on ? "border-ink/30 bg-selected" : "border-line hover:border-line-strong")}
                     >
                       {section.section} <span className="font-sans text-muted">{section.still.toLocaleString("fr-FR")}/{total(section)}</span>
                     </button>

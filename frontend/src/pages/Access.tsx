@@ -259,13 +259,13 @@ export function OrgHome() {
     <Centered title="Organisations" body="Choisissez l'espace à ouvrir.">
       <div className="mt-5 grid gap-2">
         {choices.map((org) => (
-          <Link key={org.key} to={`/o/${org.slug}`} className="rounded-xl border border-ink bg-paper px-4 py-3 text-sm font-medium hover:bg-yellow">
+          <Link key={org.key} to={`/o/${org.slug}`} className="rounded-xl border border-line bg-paper px-4 py-3 text-sm font-medium hover:bg-sunk">
             {org.name}
             <span className="block text-xs font-normal text-muted">{org.note}</span>
           </Link>
         ))}
         {staff ? (
-          <Link to="/back-office" className="rounded-xl border border-dashed border-ink bg-paper px-4 py-3 text-sm font-medium hover:bg-yellow">
+          <Link to="/back-office" className="rounded-xl border border-dashed border-line-strong bg-paper px-4 py-3 text-sm font-medium hover:bg-sunk">
             Back office Nyra
             <span className="block text-xs font-normal text-muted">Toutes les marques, la file de tâches, les performances</span>
           </Link>

@@ -8,7 +8,7 @@ import type { ReviewView, Row } from "./view";
 export function OccurrenceList(props: { view: ReviewView }) {
   const { rows, shown, selectedKey, select, showMore, listRef } = props.view;
   return (
-    <div className="self-start rounded-xl border border-ink bg-paper">
+    <div className="self-start rounded-xl border border-line bg-paper">
       <div ref={listRef} role="listbox" aria-label="Photos trouvées en ligne" className="flex flex-col gap-1 p-2">
         {rows.slice(0, shown).map((row) => (
           <PhotoRow key={row.key} row={row} selected={row.key === selectedKey} onSelect={select} />
@@ -27,10 +27,10 @@ export function OccurrenceList(props: { view: ReviewView }) {
 /** The first load of `OccurrenceList`: the same box and rows (thumbnail, two lines, a badge), a bar in place of every word. */
 export function OccurrenceListSkeleton() {
   return (
-    <div className="self-start rounded-xl border border-ink/20 bg-paper" aria-hidden>
+    <div className="self-start rounded-xl border border-line bg-paper" aria-hidden>
       <div className="flex flex-col gap-1 p-2">
         {[0, 1, 2, 3, 4, 5].map((key) => (
-          <div key={key} className="flex w-full items-center gap-3.5 rounded-[14px] border border-transparent px-3 py-2.5">
+          <div key={key} className="flex w-full items-center gap-3.5 rounded-lg px-3 py-2.5">
             <Skeleton className="h-[46px] w-[46px] shrink-0 rounded-md" />
             <span className="min-w-0 flex-1"><span className="block text-sm"><Bar width="60%" /></span><span className="mt-0.5 block text-xs"><Bar width="80%" /></span></span>
             <Skeleton className="h-[22px] w-[72px] shrink-0 rounded-full" />
@@ -55,8 +55,8 @@ function PhotoRow(props: { row: Row; selected: boolean; onSelect: (key: string) 
       aria-selected={props.selected}
       onClick={() => props.onSelect(row.key)}
       className={cx(
-        "flex w-full items-center gap-3.5 rounded-[14px] border px-3 py-2.5 text-left",
-        props.selected ? "border-focus bg-paper shadow-[0_0_0_3px_var(--color-peach-soft)]" : "border-transparent hover:bg-paper",
+        "flex w-full items-center gap-3.5 rounded-lg px-3 py-2.5 text-left",
+        props.selected ? "bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.1)]" : "hover:bg-sunk",
         row.hit.decision === "ecarte" && "opacity-55",
       )}
     >
@@ -78,7 +78,7 @@ export function MissingList(props: { items: NotFoundItem[] }) {
   if (!props.items.length) return <EmptyState title="Aucun visuel manquant" body="Toutes les références de cette fenêtre ont au moins une occurrence en ligne." />;
   return (
     <Card padded={false} className="overflow-hidden">
-      <h2 className="flex items-center gap-2 border-b border-line bg-sunk px-5 py-3.5 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 border-b border-line px-5 py-3.5 text-sm font-medium">
         Visuels retrouvés nulle part
         <InfoTip>« Pas encore comparé » signifie qu'ils ont été ajoutés après la dernière comparaison : ce n'est pas une preuve d'absence.</InfoTip>
       </h2>

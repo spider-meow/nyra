@@ -8,7 +8,7 @@ import { Icon } from "./icons";
  */
 export function SelectionFrame(props: { count: number; total: number; onSelectAll: () => void; onClear: () => void; children: ReactNode }) {
   return (
-    <div className="sticky top-2 z-30 mb-6 flex min-h-16 flex-wrap items-center gap-2 rounded-2xl border border-ink bg-paper px-2 py-2 shadow-lift sm:px-3" role="region" aria-label="Sélection">
+    <div className="sticky top-2 z-30 mb-6 flex min-h-16 flex-wrap items-center gap-2 rounded-2xl border border-line bg-paper px-2 py-2 shadow-lift sm:px-3" role="region" aria-label="Sélection">
       <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-sunk" aria-label="Quitter la sélection" onClick={props.onClear}>
         <Icon name="close" size={20} />
       </button>

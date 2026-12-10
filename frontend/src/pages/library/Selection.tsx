@@ -76,7 +76,7 @@ export function SelectionHeader({ items, visibleCount, folders, folderCounts, la
           type="button"
           aria-haspopup="menu"
           aria-expanded={menu}
-          className={cx("flex h-11 items-center gap-2 rounded-xl px-4 text-[14px] font-medium", menu ? "bg-yellow text-ink" : "bg-ink text-white hover:bg-accent-hover")}
+          className={cx("flex h-11 items-center gap-2 rounded-xl px-4 text-[14px] font-medium", menu ? "bg-selected text-ink" : "bg-ink text-white hover:bg-accent-hover")}
           onClick={() => {
             setLoaded(true);
             setMenu(!menu);

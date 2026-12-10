@@ -71,7 +71,7 @@ export function ZipDialog({ items, onClose }: { items: LibraryItem[]; onClose: (
                 aria-checked={size === option.key}
                 disabled={busy}
                 onClick={() => setSize(option.key)}
-                className={cx("flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm disabled:opacity-60", size === option.key ? "border-ink bg-yellow/40 font-medium" : "border-line hover:bg-sunk")}
+                className={cx("flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-sm disabled:opacity-60", size === option.key ? "border-ink/30 bg-selected font-medium" : "border-line hover:bg-sunk")}
               >
                 <span className={cx("grid h-4 w-4 shrink-0 place-items-center rounded-full border", size === option.key ? "border-ink bg-ink text-white" : "border-line-strong")}>
                   {size === option.key ? <Icon name="check" size={10} strokeWidth={3} /> : null}

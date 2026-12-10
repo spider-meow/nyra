@@ -1,75 +1,112 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";;
-import { Bar, Card, Skeleton, StatusBadge, cx } from "../../components/ui";
-import { daysText, formatDate } from "../../lib/format";
+import { useState } from "react";
+import { Link } from "react-router";
+import { StatusBadge, cx, statusDot } from "../../components/ui";
+import { daysText } from "../../lib/format";
 import { useOrg } from "../../lib/org";
-import type { Upcoming as UpcomingItem } from "../../types";
+import type { Status, Upcoming as UpcomingItem } from "../../types";
 
 const monthFormat = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+const monthName = new Intl.DateTimeFormat("fr-FR", { month: "short" });
+const DAY = 86_400_000;
+const WINDOW = 90;
 
-function dayMonth(iso: string): [string, string] {
+function dayMonth(iso: string): string {
   const date = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return ["·", ""];
-  return [String(date.getDate()).padStart(2, "0"), monthFormat.format(date).replace(".", "")];
+  if (Number.isNaN(date.getTime())) return "·";
+  return `${date.getDate()} ${monthFormat.format(date).replace(".", "")}`;
 }
 
-function Frame(props: { children: ReactNode }) {
-  const { link } = useOrg();
+const statusOf = (days: number): Status => (days < 0 ? "expire" : days <= 30 ? "<30j" : "<90j");
+const place = (days: number) => `${(Math.min(WINDOW, Math.max(0, days)) / WINDOW) * 100}%`;
+
+/** The first day of each of the next months that fall inside the window, as a distance in days from today and a short name. */
+function monthMarks(now = new Date()): { days: number; label: string }[] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const marks: { days: number; label: string }[] = [];
+  for (let step = 1; step <= 3; step++) {
+    const first = new Date(today.getFullYear(), today.getMonth() + step, 1);
+    const days = Math.round((first.getTime() - today.getTime()) / DAY);
+    if (days >= 12 && days < WINDOW) marks.push({ days, label: monthName.format(first).replace(".", "") });
+  }
+  return marks;
+}
+
+/** One dot per visual on a line from today to 90 days; the one under the pointer in the list below grows, and its name floats above it. */
+function Timeline(props: { items: UpcomingItem[]; hovered: number | null }) {
+  const { items, hovered } = props;
+  // The name stays (faded out) after the pointer leaves, so the tip glides away instead of vanishing.
+  const [last, setLast] = useState(0);
+  if (hovered !== null && hovered !== last) setLast(hovered);
+  const shown = items[last] ?? items[0];
   return (
-    <Card padded={false} className="mt-6 overflow-hidden">
-      <div className="flex items-center justify-between border-b border-line px-6 py-4">
-        <h2 className="text-[17px] font-semibold tracking-tight">Échéances des 90 prochains jours</h2>
-        <Link to={link("library")} className="text-[13.5px] font-medium text-ink underline underline-offset-2">Toute la bibliothèque</Link>
-      </div>
-      {props.children}
-    </Card>
+    <div className="relative mx-2 h-[72px]" aria-hidden>
+      <span
+        className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs whitespace-nowrap text-paper transition-[left,opacity] duration-(--motion-move) ease-(--ease-enter)"
+        style={{ left: place(shown.days_left), opacity: hovered === null ? 0 : 1 }}
+      >
+        {shown.filename}
+      </span>
+      <span className="absolute inset-x-0 top-9 h-px bg-line-strong" />
+      <Mark left="0%" label="Aujourd'hui" />
+      {monthMarks().map((mark) => <Mark key={mark.label} left={place(mark.days)} label={mark.label} />)}
+      {items.map((item, index) => (
+        <span
+          key={item.reference_id}
+          className={cx("absolute top-9 -mt-1.5 -ml-1.5 h-3 w-3 rounded-full transition-[transform,box-shadow] duration-(--motion-base)", statusDot[statusOf(item.days_left)], hovered === index ? "scale-150 shadow-[0_0_0_4px_rgb(26_51_0/0.12)]" : "")}
+          style={{ left: place(item.days_left) }}
+        />
+      ))}
+    </div>
   );
 }
 
-/** The first load of `Upcoming`: the title and the link are there already, only the rows wait (same row, a bar in place of every word). */
-export function UpcomingSkeleton() {
+function Mark(props: { left: string; label: string }) {
   return (
-    <Frame>
-      <ul className="divide-y divide-line" aria-hidden>
-        {[0, 1, 2, 3, 4].map((key) => (
-          <li key={key} className="flex items-center gap-4 px-6 py-3 text-sm">
-            <Skeleton className="h-[47px] w-[52px] shrink-0 rounded-md" />
-            <span className="min-w-0 flex-1"><Bar width="45%" /></span>
-            <Skeleton className="h-[22px] w-24 rounded-full" />
-            <span className="hidden w-24 shrink-0 sm:block"><Bar /></span>
-          </li>
-        ))}
-      </ul>
-    </Frame>
+    <span className="absolute top-9 flex flex-col items-start gap-2.5" style={{ left: props.left }}>
+      <span className="h-2 w-px bg-line-strong" />
+      <span className="text-xs whitespace-nowrap text-muted">{props.label}</span>
+    </span>
   );
 }
+
+/** What the list shows while the first answer is on its way: five rows that `reveal` turns into real ones. */
+const WAITING: UpcomingItem[] = Array.from({ length: 5 }, (_, index) => ({ reference_id: `wait-${index}`, filename: "xxxxxxxxxxxxxxxxxx.jpg", expiry_date: "2026-01-01", days_left: 30, online: true }));
 
 /** Rights expiring in the next 90 days, and whether each visual is still online. */
-export function Upcoming(props: { items: UpcomingItem[] }) {
+export function Upcoming(props: { items: UpcomingItem[]; loading: boolean; index: number }) {
+  const { link } = useOrg();
+  const [hovered, setHovered] = useState<number | null>(null);
+  const items = props.loading ? WAITING : props.items;
   return (
-    <Frame>
-      {props.items.length ? (
-        <ul className="divide-y divide-line">
-          {props.items.map((item) => {
-            const [day, month] = dayMonth(item.expiry_date);
-            return (
-              <li key={item.reference_id} className="flex items-center gap-4 px-6 py-3 text-sm">
-                <span className="flex w-[52px] shrink-0 flex-col items-center rounded-md border border-ink bg-yellow py-1" aria-label={formatDate(item.expiry_date)}>
-                  <span className="text-lg leading-tight font-semibold tabular">{day}</span>
-                  <span className="text-[11px] tracking-wide text-muted uppercase">{month}</span>
-                </span>
-                <span className="min-w-0 flex-1 truncate">{item.filename}</span>
-                <StatusBadge status={item.days_left < 0 ? "expire" : item.days_left <= 30 ? "<30j" : "<90j"} label={daysText(item.days_left)} />
-                <span className={cx("hidden w-24 shrink-0 text-right text-[13px] sm:block", item.online ? "font-medium text-expired" : "text-muted")}>
+    <section className="enter flex flex-col gap-6" style={{ "--i": props.index } as React.CSSProperties}>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-base font-medium">Échéances des 90 prochains jours</h2>
+        <Link to={link("library")} className="text-[13px] text-ink underline decoration-ink/30 underline-offset-[3px] hover:decoration-ink">Toute la bibliothèque</Link>
+      </div>
+      {items.length ? (
+        <>
+          {props.loading ? <div className="h-[72px]" /> : <Timeline items={items} hovered={hovered} />}
+          <ul>
+            {items.map((item, index) => (
+              <li
+                key={item.reference_id}
+                onMouseEnter={() => setHovered(index)}
+                onMouseLeave={() => setHovered(null)}
+                className="relative -mx-3 grid h-12 grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-4 rounded-lg px-3 text-sm transition-colors before:absolute before:inset-x-3 before:top-0 before:h-px before:bg-line first:before:hidden hover:bg-sunk sm:grid-cols-[72px_minmax(0,1fr)_150px_96px]"
+              >
+                <span className="reveal w-fit text-ink-soft" title={item.expiry_date}>{dayMonth(item.expiry_date)}</span>
+                <span className="reveal w-fit max-w-full truncate">{item.filename}</span>
+                <span className="reveal w-fit"><StatusBadge status={statusOf(item.days_left)} label={daysText(item.days_left)} /></span>
+                <span className={cx("reveal hidden w-fit justify-self-end text-[13px] sm:block", item.online && item.days_left < 0 ? "text-expired" : "text-muted")}>
                   {item.online ? "En ligne" : "Pas trouvé"}
                 </span>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </>
       ) : (
-        <p className="px-6 py-8 text-sm text-muted">Aucune échéance dans les 90 prochains jours.</p>
+        <p className="text-sm text-muted">Aucune échéance dans les 90 prochains jours.</p>
       )}
-    </Frame>
+    </section>
   );
 }

@@ -19,7 +19,7 @@ export function Frame(props: { sidebar: (close: () => void) => ReactNode; title:
   const sidebar = props.sidebar(() => setMenuOpen(false));
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+    <div className="min-h-screen md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen border-r border-line bg-side md:block">{sidebar}</aside>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-side px-4 py-2 md:hidden">
         <div className="flex min-w-0 items-center gap-2">
@@ -40,7 +40,7 @@ export function Frame(props: { sidebar: (close: () => void) => ReactNode; title:
           </div>
         ) : null}
       </div>
-      <main className="min-w-0 px-4 py-6 md:px-14 md:py-10">{props.children}</main>
+      <main className="min-w-0 px-4 py-6 md:px-10 md:py-8"><div className="mx-auto max-w-[1200px]">{props.children}</div></main>
     </div>
   );
 }
@@ -59,7 +59,7 @@ function StaffBanner() {
   }
   const seen: Seen = viewAs?.role ?? "staff";
   return (
-    <div role="status" className="fade-in -mx-4 -mt-6 mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink bg-yellow px-4 py-2.5 text-sm md:-mx-14 md:-mt-10 md:px-14">
+    <div role="status" className="fade-in -mx-4 -mt-6 mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-selected px-4 py-2.5 text-sm md:-mx-10 md:-mt-8 md:px-10">
       <Icon name="eye" size={16} />
       <p className="min-w-0 flex-1 basis-56">Vous consultez l'espace de <strong>{org.name}</strong> {seen === "staff" ? "en tant qu'équipe Nyra" : seen === "admin" ? "en tant qu'administrateur" : "en tant que client"}.</p>
       <Segmented

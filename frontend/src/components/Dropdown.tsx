@@ -95,7 +95,7 @@ export function Dropdown(props: DropdownProps) {
           role="listbox"
           inert={menu.leaving}
           onAnimationEnd={menu.onAnimationEnd}
-          className={cx("absolute right-0 left-0 z-50 max-h-64 min-w-max overflow-auto rounded-md border border-ink bg-paper p-1 shadow-float", props.up ? "bottom-full mb-1" : "top-full mt-1", menu.leaving ? "fade-out" : "fade-in")}
+          className={cx("absolute right-0 left-0 z-50 max-h-64 min-w-max overflow-auto rounded-lg border border-line bg-paper p-1 shadow-float", props.up ? "bottom-full mb-1" : "top-full mt-1", menu.leaving ? "fade-out" : "fade-in")}
         >
           {props.options.map((option, index) => (
             <li
@@ -107,7 +107,7 @@ export function Dropdown(props: DropdownProps) {
               className={cx(
                 "flex cursor-pointer items-center gap-2 rounded px-2.5 py-1.5 text-sm",
                 index === list.active && "bg-sunk",
-                option.value === props.value && "bg-yellow font-medium",
+                option.value === props.value && "bg-selected font-medium",
               )}
             >
               <span className="min-w-0 flex-1">{option.label}</span>
@@ -188,16 +188,16 @@ export function MultiDropdown(props: {
           aria-multiselectable
           inert={menu.leaving}
           onAnimationEnd={menu.onAnimationEnd}
-          className={cx("absolute top-full right-0 left-0 z-50 mt-1 max-h-64 min-w-max overflow-auto rounded-md border border-ink bg-paper p-1 shadow-float", menu.leaving ? "fade-out" : "fade-in")}
+          className={cx("absolute top-full right-0 left-0 z-50 mt-1 max-h-64 min-w-max overflow-auto rounded-lg border border-line bg-paper p-1 shadow-float", menu.leaving ? "fade-out" : "fade-in")}
         >
-          <button type="button" role="option" aria-selected={!props.selected.length} onClick={() => { props.onAll(); setOpen(false); }} className={cx(row, !props.selected.length && "bg-yellow font-medium")}>
+          <button type="button" role="option" aria-selected={!props.selected.length} onClick={() => { props.onAll(); setOpen(false); }} className={cx(row, !props.selected.length && "bg-selected font-medium")}>
             <span className="min-w-0 flex-1">{props.allLabel}</span>
             {!props.selected.length ? <Icon name="check" size={14} strokeWidth={2} /> : null}
           </button>
           {props.options.map((value) => {
             const on = props.selected.includes(value);
             return (
-              <div key={value} role="option" aria-selected={on} className={cx(row, "p-0", on && "bg-yellow font-medium")}>
+              <div key={value} role="option" aria-selected={on} className={cx(row, "p-0", on && "bg-selected font-medium")}>
                 <button type="button" onClick={() => { props.onOnly(value); setOpen(false); }} className="min-w-0 flex-1 cursor-pointer px-2.5 py-1.5 text-left">{value}</button>
                 <input type="checkbox" checked={on} onChange={() => props.onToggle(value)} aria-label={`Ajouter ${value} à la sélection`} className="mr-2.5 size-4 shrink-0 cursor-pointer accent-ink" />
               </div>

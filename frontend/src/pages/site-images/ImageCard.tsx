@@ -42,7 +42,7 @@ export function ImageCard(props: {
   }
   return (
     <div className="contents" onKeyDown={onKeyDown}>
-    <Card padded={false} className={cx("group flex flex-col overflow-hidden", props.selected && "bg-yellow/45 ring-2 ring-focus")}>
+    <Card padded={false} className={cx("group flex flex-col overflow-hidden", props.selected && "bg-selected ring-2 ring-ink/20")}>
       <div className="relative">
         <button type="button" className="block w-full bg-canvas" onClick={props.onOpen} aria-label={`Agrandir ${item.filename}`}>
           {item.thumb ? (

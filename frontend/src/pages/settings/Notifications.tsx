@@ -1,5 +1,5 @@
 import { SettingsBlock } from "../../components/SettingsBlock";
-import { Button, Checkbox, EmptyState, SettingsSkeleton } from "../../components/ui";
+import { Button, EmptyState, Switch, SettingsSkeleton } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useNotifications, useSetNotifications } from "../../lib/queries";
 import type { Notifications as NotificationsData } from "../../types";
@@ -39,7 +39,7 @@ export function Notifications() {
       <div className="grid gap-4 p-5" aria-busy={save.isPending}>
         {EMAILS.map((email) => (
           <div key={email.key} className="grid gap-1.5">
-            <Checkbox
+            <Switch
               checked={state.eligible === true && state.allowed !== false && state.wanted !== false}
               disabled={reason !== null || save.isPending}
               onChange={(value) => save.mutate({ [email.key]: value })}

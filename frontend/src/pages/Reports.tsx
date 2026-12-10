@@ -1,4 +1,4 @@
-import { LoadError, Refreshing } from "../components/busy";
+import { LoadError, Refreshing, Swap } from "../components/busy";
 import { useState } from "react";
 import { useToast } from "../components/feedback";
 import { OrgHoldNotice, holdProps, useOrgHold } from "../components/OrgHold";
@@ -104,24 +104,30 @@ function figures(report: Report): string[] {
   return parts;
 }
 
+function ReportsSkeleton() {
+  return (
+    <Card padded={false}>
+      <ul className="divide-y divide-line" aria-busy="true" aria-hidden>
+        {[0, 1, 2].map((key) => (
+          <li key={key} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5">
+            <div className="min-w-[16rem] flex-1"><p className="font-medium"><Bar width="12rem" /></p><p className="text-[13px]"><Bar width="60%" /></p><p className="text-[13px]"><Bar width="40%" /></p></div>
+            <div className="flex flex-wrap gap-2 text-sm"><Skeleton className="h-9 w-36 rounded-lg" /><Skeleton className="h-9 w-40 rounded-lg" /></div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function ReportList(props: { generate: { onClick: () => void; loading: boolean; disabled: boolean } | null }) {
-  const { admin } = useOrg();
   const reports = useReports();
-  if (reports.isLoading) {
-    return (
-      <Card padded={false}>
-        <ul className="divide-y divide-line" aria-busy="true" aria-hidden>
-          {[0, 1, 2].map((key) => (
-            <li key={key} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3.5">
-              <div className="min-w-[16rem] flex-1"><p className="font-medium"><Bar width="12rem" /></p><p className="text-[13px]"><Bar width="60%" /></p><p className="text-[13px]"><Bar width="40%" /></p></div>
-              <div className="flex flex-wrap gap-2 text-sm"><Skeleton className="h-9 w-36 rounded-lg" /><Skeleton className="h-9 w-40 rounded-lg" /></div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    );
-  }
   if (reports.error && !reports.data) return <LoadError title="Rapports indisponibles" error={reports.error} onRetry={() => void reports.refetch()} retrying={reports.isFetching} />;
+  return <Swap loading={reports.isLoading} skeleton={<ReportsSkeleton />}>{() => <ReportRows reports={reports} generate={props.generate} />}</Swap>;
+}
+
+function ReportRows(props: { reports: ReturnType<typeof useReports>; generate: { onClick: () => void; loading: boolean; disabled: boolean } | null }) {
+  const { admin } = useOrg();
+  const { reports } = props;
   if (!reports.data?.reports.length) return <EmptyState title="Aucun rapport" body={admin ? "Générez le premier rapport ci-dessus." : "Aucun rapport n'a encore été généré."} />;
   return (
     <Refreshing active={reports.isFetching}>

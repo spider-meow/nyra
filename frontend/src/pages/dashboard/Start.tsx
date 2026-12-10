@@ -27,8 +27,8 @@ function Step(props: { index: number; title: string; done: boolean; to: string; 
     <li className="flex flex-wrap items-center gap-3">
       <span
         className={cx(
-          "grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ink text-xs font-semibold",
-          props.done ? "bg-mint text-ink" : "bg-yellow text-ink",
+          "grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line-strong text-xs font-medium",
+          props.done ? "bg-ok-soft text-ok" : "bg-selected text-ink",
         )}
         aria-label={props.done ? "Fait" : "À faire"}
       >

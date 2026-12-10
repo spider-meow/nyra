@@ -1,4 +1,4 @@
-import { LoadError, RefreshFailed, Refreshing } from "../components/busy";
+import { LoadError, RefreshFailed, Refreshing, Swap } from "../components/busy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CompareView } from "../components/CompareView";
 import { Modal } from "../components/feedback";
@@ -57,9 +57,9 @@ function ExpiredBanner() {
   const count = useOverview().data?.dashboard.expired_online ?? 0;
   if (!count) return null;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-expired/25 bg-expired-soft px-4 py-3">
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3">
       <p className="min-w-0 flex-1 text-[13.5px]">
-        <strong className="font-semibold text-expired">{plural(count, "visuel expiré")}</strong> {count > 1 ? "sont" : "est"} encore en ligne sur vos sites.
+        <strong className="font-medium text-expired">{plural(count, "visuel expiré")}</strong> {count > 1 ? "sont" : "est"} encore en ligne sur vos sites.
       </p>
       <LinkButton to={link("visuals")} variant="primary" size="sm">Voir les visuels à remplacer →</LinkButton>
     </div>
@@ -71,7 +71,7 @@ function ResultsSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]" aria-busy="true">
       <OccurrenceListSkeleton />
-      <div className="hidden self-start rounded-xl border border-ink/20 bg-paper p-5 lg:block" aria-hidden>
+      <div className="hidden self-start rounded-xl border border-line bg-paper p-5 lg:block" aria-hidden>
         <h2 className="text-lg"><Bar width="45%" /></h2>
         <p className="mt-1 text-sm"><Bar width="70%" /></p>
         <Skeleton className="mt-4 h-9 w-48 rounded-lg" />
@@ -85,13 +85,16 @@ function ResultsSkeleton() {
 /** The three states of the list (first load, refresh with the rows on screen, failure), then what it shows. */
 function Results(props: { view: ReviewView; compare: ReactNode }) {
   const { matches } = props.view;
-  if (matches.isLoading) return <ResultsSkeleton />;
   if (matches.error && !matches.data) return <LoadError title="Impossible de charger les correspondances" error={matches.error} onRetry={() => void matches.refetch()} retrying={matches.isFetching} />;
   return (
-    <Refreshing active={matches.isFetching}>
-      {matches.error ? <RefreshFailed error={matches.error} onRetry={() => void matches.refetch()} retrying={matches.isFetching} /> : null}
-      <ResultsBody {...props} />
-    </Refreshing>
+    <Swap loading={matches.isLoading} skeleton={<ResultsSkeleton />}>
+      {() => (
+        <Refreshing active={matches.isFetching}>
+          {matches.error ? <RefreshFailed error={matches.error} onRetry={() => void matches.refetch()} retrying={matches.isFetching} /> : null}
+          <ResultsBody {...props} />
+        </Refreshing>
+      )}
+    </Swap>
   );
 }
 

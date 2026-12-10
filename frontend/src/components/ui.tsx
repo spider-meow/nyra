@@ -2,6 +2,7 @@ import { forwardRef, useState, type ButtonHTMLAttributes, type ImgHTMLAttributes
 import { Link } from "react-router";
 import { confidenceHelp, confidenceLabel, decisionLabel, statusLabel } from "../lib/format";
 import type { Confidence, Decision, Status } from "../types";
+import { LitMark, useLit } from "../lib/lit";
 import { Icon } from "./icons";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -14,12 +15,12 @@ type Size = "sm" | "md" | "lg";
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", className?: string): string {
   return cx(
     "inline-flex shrink-0 items-center justify-center gap-2 font-medium whitespace-nowrap enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40",
-    size === "sm" && "h-9 rounded-md px-3 text-[13.5px]",
-    size === "md" && "h-10 rounded-md px-4 text-sm",
-    size === "lg" && "h-11 rounded-md px-5 text-[14.5px]",
-    variant === "primary" && "bg-ink text-paper shadow-lift hover:bg-ink-soft",
-    variant === "secondary" && "border border-ink bg-paper text-ink hover:bg-yellow",
-    variant === "ghost" && "text-ink-soft hover:bg-line hover:text-ink",
+    size === "sm" && "h-8 rounded-lg px-3 text-[13.5px]",
+    size === "md" && "h-9 rounded-lg px-3.5 text-sm",
+    size === "lg" && "h-11 rounded-[10px] px-5 text-[14.5px]",
+    variant === "primary" && "bg-ink text-paper hover:bg-[#2d4a10]",
+    variant === "secondary" && "border border-line-strong text-ink hover:bg-sunk",
+    variant === "ghost" && "text-ink-soft hover:bg-sunk hover:text-ink",
     variant === "danger" && "border border-expired/25 bg-paper text-expired hover:bg-expired-soft",
     className,
   );
@@ -72,15 +73,6 @@ export function LinkButton(props: { to: string; children: ReactNode; variant?: V
   );
 }
 
-const statusTone: Record<Status, string> = {
-  expire: "bg-expired-soft text-expired",
-  "<30j": "bg-urgent-soft text-urgent",
-  "<90j": "bg-soon-soft text-soon",
-  ok: "bg-ok-soft text-ok",
-  inconnue: "bg-unknown-soft text-unknown",
-  illimite: "bg-ok-soft text-ok",
-};
-
 export const statusDot: Record<Status, string> = {
   expire: "bg-expired",
   "<30j": "bg-urgent",
@@ -99,11 +91,11 @@ export const statusText: Record<Status, string> = {
   illimite: "text-ok",
 };
 
-/** Expiry: round and coloured. The only badge that uses the urgency ladder. */
+/** Expiry: a dot and a word in the colour of the ladder, with no fill. The only badge that uses the urgency ladder. */
 export function StatusBadge(props: { status: Status; label?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors", statusTone[props.status])}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+    <span className={cx("inline-flex items-center gap-2 text-[13px] whitespace-nowrap", statusText[props.status])}>
+      <span className={cx("h-1.5 w-1.5 rounded-full", statusDot[props.status])} aria-hidden />
       {props.label ?? statusLabel[props.status]}
     </span>
   );
@@ -111,15 +103,15 @@ export function StatusBadge(props: { status: Status; label?: string }) {
 
 const confidenceBars: Record<Confidence, number> = { haut: 3, moyen: 2, a_verifier: 1 };
 
-/** Confidence: an outline with a three-bar gauge. */
+/** Confidence: a three-bar gauge and a word, with no outline. */
 export function ConfidenceBadge(props: { confidence: Confidence; detail?: string }) {
   const bars = confidenceBars[props.confidence];
   return (
     <span
       title={confidenceHelp[props.confidence]}
       className={cx(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap",
-        props.confidence === "a_verifier" ? "border-dashed border-faint text-ink-soft" : "border-line-strong text-ink",
+        "inline-flex items-center gap-2 text-[13px] whitespace-nowrap",
+        props.confidence === "a_verifier" ? "text-ink-soft" : "text-ink",
       )}
     >
       <span className="flex gap-0.5" aria-hidden>
@@ -132,20 +124,20 @@ export function ConfidenceBadge(props: { confidence: Confidence; detail?: string
 }
 
 const decisionTone: Record<Decision, string> = {
-  retenu: "bg-ink text-paper",
-  ecarte: "bg-unknown-soft text-muted line-through decoration-1",
-  traite: "bg-ok-soft text-ok",
+  retenu: "font-medium text-ink",
+  ecarte: "text-muted line-through decoration-1",
+  traite: "text-ok",
 };
 
-/** Decision: a square-cornered block. */
+/** Decision: a word, in the ink for a decision taken and in the muted ink for what is still to confirm. */
 export function DecisionBadge(props: { decision: Decision | null }) {
-  if (!props.decision) return <span className="inline-flex rounded-md border border-dashed border-line-strong px-2 py-px text-xs whitespace-nowrap text-muted">À confirmer</span>;
-  return <span className={cx("inline-flex rounded-md px-2 py-px text-xs font-medium whitespace-nowrap transition-colors", decisionTone[props.decision])}>{decisionLabel[props.decision]}</span>;
+  if (!props.decision) return <span className="inline-flex text-[13px] whitespace-nowrap text-muted">À confirmer</span>;
+  return <span className={cx("inline-flex text-[13px] whitespace-nowrap", decisionTone[props.decision])}>{decisionLabel[props.decision]}</span>;
 }
 
 /** `quiet` is the soft border of the settings; `danger` frames what cannot be undone. */
 export function Card(props: { children: ReactNode; className?: string; padded?: boolean; tone?: "quiet" | "danger"; "aria-hidden"?: boolean }) {
-  const border = props.tone === "quiet" ? "border-line" : props.tone === "danger" ? "border-expired/40" : "border-ink";
+  const border = props.tone === "danger" ? "border-expired/40" : "border-line";
   return (
     <section className={cx("rounded-xl border bg-paper", border, props.padded !== false && "p-6", props.className)}>
       {props.children}
@@ -155,10 +147,10 @@ export function Card(props: { children: ReactNode; className?: string; padded?: 
 
 export function PageHeader(props: { title: string; actions?: ReactNode; eyebrow?: ReactNode }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="enter mb-10 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {props.eyebrow ? <p className="mb-1.5 text-[13px] text-muted">{props.eyebrow}</p> : null}
-        <h1 className="font-display text-[32px] leading-none md:text-4xl">{props.title}</h1>
+        {props.eyebrow ? <p className="mb-1 text-[13px] text-muted">{props.eyebrow}</p> : null}
+        <h1 className="text-[22px] leading-7 font-medium tracking-tight">{props.title}</h1>
       </div>
       {props.actions ? <div className="flex flex-wrap items-center gap-2">{props.actions}</div> : null}
     </header>
@@ -175,7 +167,7 @@ export function FieldLabel(props: { children: ReactNode; htmlFor?: string; hint?
 }
 
 export const fieldClass =
-  "h-10 w-full rounded-md border border-line-strong bg-paper px-3.5 text-sm text-ink placeholder:text-faint outline-none transition-[background-color,color] focus:border-focus focus:ring-4 focus:ring-focus-soft disabled:bg-canvas disabled:text-muted";
+  "h-9 w-full rounded-lg border border-line-strong bg-paper px-3.5 text-sm text-ink placeholder:text-faint outline-none transition-[background-color,color] focus:border-focus focus:ring-4 focus:ring-focus-soft disabled:bg-canvas disabled:text-muted";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
@@ -219,6 +211,25 @@ export function Checkbox(props: { checked: boolean; onChange: (value: boolean) =
       <span>
         {props.label}
         {props.hint ? <span className="block text-[13px] text-muted">{props.hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
+/** A checkbox that reads as a switch: the same props, and the knob slides from one side to the other. */
+export function Switch(props: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean; hint?: ReactNode }) {
+  return (
+    <label className="flex items-start justify-between gap-6 text-sm pointer-coarse:py-2">
+      <span>
+        {props.label}
+        {props.hint ? <span className="block max-w-xl text-[13px] leading-5 text-muted">{props.hint}</span> : null}
+      </span>
+      <input type="checkbox" role="switch" className="peer sr-only" checked={props.checked} disabled={props.disabled} onChange={(event) => props.onChange(event.target.checked)} />
+      <span
+        aria-hidden
+        className="mt-0.5 h-6 w-10 shrink-0 rounded-full bg-ink/20 p-0.5 transition-colors peer-checked:bg-ink peer-checked:[&>span]:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-disabled:opacity-40"
+      >
+        <span className="block h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.2)] transition-transform duration-(--motion-soft) ease-(--ease-enter)" />
       </span>
     </label>
   );
@@ -330,18 +341,24 @@ export function Kbd(props: { children: ReactNode }) {
   return <kbd className="inline-flex min-w-5 items-center justify-center rounded-md border border-line-strong bg-paper px-1.5 py-px font-sans text-[11px] text-muted">{props.children}</kbd>;
 }
 
-const stickyTint = { yellow: "bg-yellow", mint: "bg-mint", blush: "bg-blush", teal: "bg-teal" } as const;
+/** A link inside a sentence: underlined in a faint ink that darkens on hover. */
+export const linkClass = "text-ink underline decoration-ink/30 underline-offset-[3px] hover:decoration-ink";
 
-/** A number and what it counts, on a pastel "sticky note" when a tint is given. */
-export function Stat(props: { value: ReactNode; label: ReactNode; tint?: keyof typeof stickyTint; hint?: ReactNode; children?: ReactNode }) {
+/** A number and what it counts, on the page: no frame. Put several in a `Stats` row, which draws the hairlines between them. */
+export function Stat(props: { value: ReactNode; label: ReactNode; hint?: ReactNode; children?: ReactNode }) {
   return (
-    <div className={cx("flex min-w-0 flex-col rounded-xl border border-ink p-5", props.tint ? stickyTint[props.tint] : "bg-paper")}>
-      <p className="font-display text-5xl leading-none tabular">{props.value}</p>
-      <p className="mt-2 text-sm text-ink">{props.label}</p>
+    <div className="flex min-w-0 flex-col gap-2 p-6">
+      <p className="reveal w-fit text-[32px] leading-9 font-medium tracking-tight tabular">{props.value}</p>
+      <p className="reveal w-fit max-w-full text-sm text-ink-soft">{props.label}</p>
       {props.children}
-      {props.hint ? <p className="mt-1 text-[13px] text-muted">{props.hint}</p> : null}
+      {props.hint ? <p className="reveal w-fit max-w-full text-[13px] text-muted">{props.hint}</p> : null}
     </div>
   );
+}
+
+/** A row of `Stat`s between two hairlines, with one between each (a column rule on wide screens, a row rule on narrow ones). */
+export function Stats(props: { children: ReactNode; className?: string }) {
+  return <div className={cx("grid divide-y divide-line border-y border-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x [&>*:nth-child(n+3)]:sm:border-t [&>*:nth-child(n+3)]:sm:border-line lg:[&>*:nth-child(n+3)]:border-t-0", props.className)}>{props.children}</div>;
 }
 
 /** A filter pill. The dot, when given, is an urgency colour. */
@@ -352,21 +369,24 @@ export function Chip(props: { active: boolean; onClick: () => void; children: Re
       aria-pressed={props.active}
       onClick={props.onClick}
       className={cx(
-        "inline-flex h-[34px] shrink-0 items-center gap-2 rounded-full border border-ink px-3.5 text-[13px] whitespace-nowrap",
-        props.active ? "bg-ink font-medium text-paper" : "bg-paper text-ink hover:bg-yellow",
+        "inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap",
+        props.active ? "bg-selected text-ink shadow-[inset_0_0_0_1px_rgb(26_51_0/0.07)]" : "text-ink-soft hover:bg-sunk hover:text-ink",
       )}
     >
       {props.dot ? <span className={cx("h-1.5 w-1.5 rounded-full", statusDot[props.dot])} aria-hidden /> : null}
       {props.children}
-      {props.count !== undefined ? <span className={cx("tabular", props.active ? "text-paper/70" : "text-muted")}>{props.count}</span> : null}
+      {props.count !== undefined ? <span className="font-mono text-xs text-muted tabular">{props.count}</span> : null}
     </button>
   );
 }
 
 /** A two- or three-way toggle on a sunken track. */
 export function Segmented<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
+  // The chosen option is lit by a mark that slides from one option to the next (it is out of the flow: only its own size changes).
+  const lit = useLit<HTMLDivElement>("[aria-pressed=true]", props.value);
   return (
-    <div className="inline-flex max-w-full rounded-lg border border-line-strong bg-sunk p-[3px]" role="group" aria-label={props.label}>
+    <div ref={lit.root} className="relative inline-flex max-w-full rounded-lg border border-line bg-sunk p-[3px]" role="group" aria-label={props.label}>
+      <LitMark box={lit.box} armed={lit.armed} fit className="bg-paper shadow-[0_0_0_1px_rgb(26_51_0/0.07)]" />
       {props.options.map((option) => (
         <button
           key={option.value}
@@ -374,8 +394,8 @@ export function Segmented<T extends string>(props: { value: T; options: { value:
           aria-pressed={props.value === option.value}
           onClick={() => props.onChange(option.value)}
           className={cx(
-            "min-h-8 min-w-0 flex-auto rounded-md px-3 py-1 text-center text-[13px] leading-tight pointer-coarse:min-h-11",
-            props.value === option.value ? "bg-yellow font-medium text-ink" : "text-muted hover:text-ink",
+            "relative min-h-8 min-w-0 flex-auto rounded-md px-3 py-1 text-center text-[13px] leading-tight pointer-coarse:min-h-11",
+            props.value === option.value ? "text-ink" : "text-muted hover:text-ink",
           )}
         >
           {option.label}
@@ -388,7 +408,7 @@ export function Segmented<T extends string>(props: { value: T; options: { value:
 /** A rounded search field with a leading magnifier. */
 export function SearchField(props: { id: string; value: string; onChange: (value: string) => void; placeholder: string; className?: string }) {
   return (
-    <label htmlFor={props.id} className={cx("flex h-10 items-center gap-2.5 rounded-full border border-line-strong bg-paper px-4 focus-within:border-focus focus-within:ring-4 focus-within:ring-focus-soft", props.className)}>
+    <label htmlFor={props.id} className={cx("flex h-9 items-center gap-2.5 rounded-lg border border-line-strong bg-paper px-3.5 focus-within:border-focus focus-within:ring-4 focus-within:ring-focus-soft", props.className)}>
       <Icon name="search" size={16} className="shrink-0 text-muted" />
       <span className="sr-only">{props.placeholder}</span>
       <input

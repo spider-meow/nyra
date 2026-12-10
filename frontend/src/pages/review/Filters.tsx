@@ -1,5 +1,6 @@
 import { MultiDropdown, Select } from "../../components/Dropdown";
 import { FieldLabel, SearchField, cx } from "../../components/ui";
+import { LitMark, useLit } from "../../lib/lit";
 import { WINDOWS, decisionFilters, type ReviewView } from "./view";
 
 /** Window, status, decision and search, then the countries (when the sites are labeled). */
@@ -56,8 +57,10 @@ export function ReviewFilters(props: { view: ReviewView }) {
 /** The four categories, with their counts. */
 export function ReviewTabs(props: { view: ReviewView }) {
   const { tab, counts, setParam } = props.view;
+  const lit = useLit<HTMLDivElement>("[aria-selected=true]", tab);
   return (
-    <div className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Catégories">
+    <div ref={lit.root} className="relative mb-6 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Catégories">
+      <LitMark box={lit.box} armed={lit.armed} fit className="bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.07)]" />
       {([
         ["found", "Trouvés", counts.found],
         ["verify", "À vérifier", counts.verify],
@@ -72,11 +75,11 @@ export function ReviewTabs(props: { view: ReviewView }) {
           aria-selected={tab === value}
           onClick={() => setParam("tab", value === "found" ? null : value)}
           className={cx(
-            "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-ink px-4 text-[13.5px] whitespace-nowrap",
-            tab === value ? "bg-ink font-medium text-paper" : "bg-paper text-ink hover:bg-yellow",
+            "relative inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm whitespace-nowrap",
+            tab === value ? "text-ink" : "text-ink-soft hover:bg-sunk hover:text-ink",
           )}
         >
-          {label} <span className={cx("tabular", tab === value ? "text-paper/70" : "text-muted")}>{count}</span>
+          {label} <span className="font-mono text-xs text-muted tabular">{count}</span>
         </button>
       ))}
     </div>

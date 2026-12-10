@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Nyra design system, "creative sketchbook": cream paper, forest ink, highlighter yellow,
-   pastel cards, and one strict colour ladder for expiry. */
+/* Nyra design system: cream paper, forest ink, hairlines instead of frames, highlighter yellow on the one number that matters,
+   and one strict colour ladder for expiry. */
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", "Archivo Black", "Segoe UI", system-ui, sans-serif;
@@ -9,14 +9,15 @@
 
   /* Cream paper, forest ink: the ink does the structure (text, main action, card borders) */
   --color-ink: #1a3300;
-  --color-ink-soft: #3d5226;
-  --color-muted: #5f6e50;
+  --color-ink-soft: #4f5b45;
+  --color-muted: #6b7662;
   --color-faint: #8a9680;
-  --color-line: #ebe7db;
-  --color-line-strong: #b6b6b6; /* pencil gray */
+  --color-line: #eceadf; /* hairline: the ink at about 9% on the paper */
+  --color-line-strong: #d3d5c8; /* the border of a field or a button */
   --color-canvas: #fdfcf8;
   --color-side: #fdfcf8;
-  --color-sunk: #f7f4ec;
+  --color-sunk: #f4f2ea;
+  --color-selected: #f1eee3; /* the lit row of a list and the lit entry of the menu */
   --color-paper: #ffffff;
   --color-bar: #1a3300; /* floating action bars, tooltips */
 
@@ -52,17 +53,20 @@
   --color-focus-soft: rgb(246 226 127 / 0.7);
 
   /* Almost no shadow: the borders and the colour fills separate things. */
-  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-lift: none;
   --shadow-float: 0 4px 16px rgb(0 0 0 / 0.12);
 }
 
 /* Mouvement : le seul vocabulaire de l'interface (docs/BONNES_PRATIQUES.md, « Mouvement »).
-   Court (jamais plus de 250 ms), sorties plus brèves que les entrées, opacité / couleur / ombre / transform seulement.
+   Court (240 ms au plus, sauf `--motion-move`, `--motion-enter` et `--motion-reveal`, voir plus bas), sorties plus brèves que les entrées, opacité / couleur / ombre / transform seulement.
    Toute transition Tailwind sans `duration-*` prend `--default-transition-*` ci-dessous. */
 @theme static {
   --motion-fast: 120ms; /* survols, couleurs, contrôles, sorties */
-  --motion-base: 160ms; /* apparitions */
-  --motion-soft: 200ms; /* surcouches : fenêtres, menus ; barres de progression */
+  --motion-base: 200ms; /* apparitions */
+  --motion-soft: 240ms; /* surcouches : fenêtres, menus ; barres de progression */
+  --motion-move: 320ms; /* un repère qui glisse d'une place à l'autre (l'entrée allumée du menu, une infobulle) */
+  --motion-enter: 360ms; /* une page ou une section qui arrive : fondu et montée de 6 px */
+  --motion-reveal: 480ms; /* le contenu qui remplace son squelette, à la même place */
   --ease-enter: cubic-bezier(0.2, 0, 0, 1); /* arrive vite, se pose doucement */
   --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* part en accélérant */
   --default-transition-duration: var(--motion-fast);
@@ -104,8 +108,8 @@ a {
 }
 
 .font-display {
-  font-weight: 800;
-  letter-spacing: 0.01em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 @keyframes toast-in {
@@ -188,6 +192,48 @@ a {
   animation: rise-in var(--motion-base) var(--ease-enter);
 }
 
+/* Une section de page qui arrive : un fondu et une montée de 6 px, `--i` (0, 1, 2…) décale chaque section de 60 ms.
+   `backwards` : la montée ne laisse aucun `transform` derrière elle (un `position: fixed` à l'intérieur reste fixe). */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* Le squelette qui cède sa place au contenu : il s'efface à la vitesse où le contenu arrive. */
+.swap-out {
+  animation: fade-out var(--motion-enter) var(--ease-exit) forwards;
+}
+
+.enter {
+  animation: enter var(--motion-enter) var(--ease-enter) calc(var(--i, 0) * 60ms) backwards;
+}
+
+/* Le contenu prend la place de son squelette sans rien déplacer : tant que `data-loading` est posé sur la page, chaque `.reveal`
+   garde la forme de son texte mais le montre en barre ; quand la donnée arrive, la barre se fond en texte. */
+.reveal {
+  transition: color var(--motion-reveal) var(--ease-enter), background-color var(--motion-reveal) var(--ease-enter);
+}
+
+.reveal > * {
+  transition: opacity var(--motion-reveal) var(--ease-enter);
+}
+
+[data-loading] .reveal {
+  color: transparent !important;
+  background-color: color-mix(in srgb, var(--color-line) 70%, transparent);
+  border-radius: 4px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Ce que le texte contient (un lien, un badge, une icône) disparaît aussi, puis revient en fondu avec lui. */
+[data-loading] .reveal > * {
+  opacity: 0;
+}
+
+[data-loading] .marker {
+  background-image: none;
+}
+
 /* Les contrôles passent d'un état à l'autre en douceur (survol, appui, désactivé, état actif) : la règle est ici, une seule
    fois, pour tous les liens, boutons et résumés. Pas de transition sur les champs ni sur l'anneau de focus (retour clavier
    immédiat), ni sur les lignes de menu (la surbrillance suit les flèches). Une classe `transition-*` sur un contrôle
@@ -224,10 +270,10 @@ input[list]::-webkit-calendar-picker-indicator {
   display: none !important;
 }
 
-/* A word in a headline, highlighted like with a marker pen. */
+/* A word in a headline, highlighted like with a marker pen: a band across the lower part of the letters, not the whole line. */
 .marker {
-  background: var(--color-yellow);
-  padding: 0 0.14em;
+  background: linear-gradient(transparent 62%, var(--marker, var(--color-yellow)) 62%, var(--marker, var(--color-yellow)) 92%, transparent 92%);
+  padding: 0 0.06em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

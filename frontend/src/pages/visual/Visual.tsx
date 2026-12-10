@@ -65,7 +65,7 @@ export function Visual(props: { referenceId: string; onBack: () => void }) {
 function Photos(props: { group: MatchGroup }) {
   const rows = photoRows([props.group], () => true);
   return (
-    <ul className="divide-y divide-line rounded-xl border border-ink bg-paper">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
       {rows.map((row) => (
         <li key={row.key} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <Thumb src={row.hit.site_thumb} size={46} />
