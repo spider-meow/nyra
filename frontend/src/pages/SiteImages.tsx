@@ -4,7 +4,7 @@ import { Present, useToast } from "../components/feedback";
 import { InfoTip } from "../components/SettingsBlock";
 import { SelectionFrame } from "../components/SelectionFrame";
 import { ContentFilter, ContentTagger } from "../components/Labels";
-import { LoadError, RefreshFailed, Refreshing, SkeletonGrid } from "../components/busy";
+import { LoadError, RefreshFailed, Refreshing, SkeletonGrid, Swap } from "../components/busy";
 import { Bar, Button, EmptyState, FieldLabel, Input, PageHeader, Skeleton, cx } from "../components/ui";
 import { errorMessage } from "../lib/api";
 import { useLastKnown } from "../lib/busy";
@@ -95,11 +95,11 @@ export function SiteImages() {
       )}
       <ViewTabs view={view} counts={counts} onChange={changeView} />
       <TypePills type={type} counts={typeCounts} total={counts?.[view]} packshots={packshotsOn || type === "packshots"} onChange={(next) => go(view, next)} />
-      {images.isLoading ? (
-        <ImagesSkeleton />
-      ) : !page ? (
+      {!images.isLoading && !page ? (
         <LoadError title="Impossible de charger les images" error={images.error} onRetry={() => void images.refetch()} retrying={images.isFetching} />
       ) : (
+        <Swap loading={images.isLoading} skeleton={<ImagesSkeleton />}>
+          {() => page ? (
         <>
           {images.error ? <RefreshFailed error={images.error} onRetry={() => void (images.isFetchNextPageError ? images.fetchNextPage() : images.refetch())} retrying={images.isFetching} /> : null}
           <FilterBar page={page} search={search} labels={labels} filter={filter} stale={images.isPlaceholderData} selecting={qualifying ? { selected: pick.selected, onSelect: pick.setSelected, items } : undefined} />
@@ -121,6 +121,8 @@ export function SiteImages() {
           />
           </Refreshing>
         </>
+          ) : null}
+        </Swap>
       )}
       <Present show={adding !== null}>
         <AddToLibrary items={adding} onClose={() => setAdding(null)} onDone={(ids) => pick.setSelected(new Set([...pick.selected].filter((id) => !ids.includes(id))))} />
@@ -309,7 +311,7 @@ function ImagesSkeleton() {
         <p className="ml-auto flex w-24 justify-end pb-2 text-sm max-sm:w-full"><span className="w-24"><Bar /></span></p>
       </div>
       <SkeletonGrid className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <div className="flex flex-col overflow-hidden rounded-xl border border-ink/20 bg-paper">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
           <Skeleton className="aspect-square rounded-none" />
           <div className="flex flex-col gap-1 p-3">
             <p className="text-sm"><Bar width="70%" /></p>
