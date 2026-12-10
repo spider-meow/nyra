@@ -128,10 +128,14 @@ page est dans [`ETATS_DE_CHARGEMENT.md`](ETATS_DE_CHARGEMENT.md). Un squelette r
 
 Une plateforme où l'on reste des heures ne se remarque pas par son mouvement : il adoucit, il ne se voit pas. Les durées
 et les courbes sont **les jetons de `frontend/src/index.css`** (`--motion-fast` 120 ms pour les couleurs, les survols et
-les sorties, `--motion-base` 160 ms pour les apparitions, `--motion-soft` 200 ms pour les fenêtres et les menus,
-`--ease-enter`, `--ease-exit`) ; aucune durée en dur dans un composant, jamais plus de 250 ms, une sortie toujours plus
-courte que l'entrée. On n'anime que l'opacité, la couleur, l'ombre et un léger `transform` : jamais la hauteur, la
-largeur ou la position dans la mise en page (seule exception : une barre de progression dans une piste de taille fixe ; un fondu ne corrige pas un contenu qui pousse ses voisins : on réserve la
+les sorties, `--motion-base` 200 ms pour les apparitions, `--motion-soft` 240 ms pour les fenêtres et les menus,
+`--ease-enter`, `--ease-exit`) ; aucune durée en dur dans un composant, jamais plus de 240 ms, une sortie toujours plus
+courte que l'entrée. Trois exceptions, chacune pour un seul usage : `--motion-move` 320 ms pour un repère qui glisse d'une
+place à l'autre (l'entrée allumée du menu, l'option choisie d'un sélecteur, l'infobulle de la frise), `--motion-enter` 360 ms
+pour une page ou une section qui arrive (classe `enter`, fondu et montée de 6 px, `--i` décale de 60 ms) et
+`--motion-reveal` 480 ms pour le contenu qui prend la place de son squelette (classe `reveal`). On n'anime que l'opacité, la couleur, l'ombre et un léger `transform` : jamais la hauteur, la
+largeur ou la position dans la mise en page (exceptions : une barre de progression dans une piste de taille fixe, et un repère
+posé hors du flux, comme celui de `useLit`, dont seule sa propre taille change ; un fondu ne corrige pas un contenu qui pousse ses voisins : on réserve la
 place). Ne jamais adoucir ce qui doit répondre sans délai : saisie, focus clavier, cases à cocher, triage au clavier,
 tout ce qui suit le pointeur. « Réduire les animations » est géré une seule fois, dans `index.css` : rien à ajouter par
 composant. L'inventaire écran par écran est dans [`AUDIT_TRANSITIONS.md`](AUDIT_TRANSITIONS.md).
@@ -142,7 +146,9 @@ d'un `position: fixed`). (2) Un élément qui part : `usePresence(open)` (`compo
 sortie, `fade-out` + `inert` pendant ce temps, `onAnimationEnd` sur l'élément animé ; `Present` fait de même pour un composant
 qu'un parent monte et démonte (fenêtre, menu). (3) Un contrôle (lien, bouton, résumé) n'a rien à ajouter : la règle de base de
 `index.css` le couvre ; ne pas y mettre de `transition-*` (il remplacerait sa liste de propriétés). (4) Une image qui charge :
-`FadeImage`. (5) Une zone de chargement a la forme de ce qu'elle remplace. Toute durée vient des jetons ; rien n'est animé en
+`FadeImage`. (5) Une zone de chargement a la forme de ce qu'elle remplace : le mieux est de ne pas en avoir, la page se rend tout de suite avec
+des valeurs de remplissage, `data-loading` sur la page et `reveal` sur chaque texte (le texte devient une barre à la même place,
+et la barre se fond en texte quand la donnée arrive, sans rien déplacer ; voir `Dashboard.tsx`). Toute durée vient des jetons ; rien n'est animé en
 boucle, sauf un indicateur d'attente.
 
 ## Textes explicatifs (interface)

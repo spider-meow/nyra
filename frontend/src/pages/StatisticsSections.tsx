@@ -1,6 +1,6 @@
 import { ShareBar } from "../components/charts";
 import { CompareFacts, FALSE_POSITIVE_INFO, Facts, MatchingTable, Section, SectionSkeleton } from "../components/insights";
-import { Bar, PageHeader, Stat } from "../components/ui";
+import { Bar, PageHeader, Stat, Stats } from "../components/ui";
 import { bytes, duration, formatDateTime, num, percent } from "../lib/format";
 import type { OrgInsights } from "../types";
 
@@ -8,13 +8,13 @@ import type { OrgInsights } from "../types";
 
 /** The first load of the page: the title, the two rows of figures in their tints, and each card with its real title and the height it takes once loaded. */
 export function StatisticsSkeleton() {
-  const tints = ["yellow", "mint", "blush", "teal"] as const;
-  const stats = (row: string) => tints.map((tint) => <Stat key={row + tint} tint={tint} value={<Bar width="4rem" />} label={<><Bar /><Bar width="60%" /></>} hint={<><Bar /><Bar width="50%" /></>} />);
+  const tints = ["a", "b", "c", "d"] as const;
+  const stats = (row: string) => tints.map((tint) => <Stat key={row + tint} value={<Bar width="4rem" />} label={<><Bar /><Bar width="60%" /></>} hint={<><Bar /><Bar width="50%" /></>} />);
   return (
     <div aria-busy="true" aria-hidden>
       <PageHeader title="Statistiques" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{stats("a")}</div>
-      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">{stats("b")}</div>
+      <Stats>{stats("a")}</Stats>
+      <Stats className="mt-4">{stats("b")}</Stats>
       <SectionSkeleton className="mt-6" title="Historique des lectures" height={185} chart />
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <SectionSkeleton title="Où passe le temps" height={250} />
@@ -44,19 +44,19 @@ export function StatisticsStats(props: { insights: OrgInsights }) {
   const { summary, last } = crawls;
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat tint="yellow" value={num(site.distinct_files)} label="images du site stockées" hint={`${num(site.image_urls)} URL, ${num(site.pages_read)} pages lues`} />
-        <Stat tint="mint" value={bytes(site.avg_bytes)} label="poids moyen d'une image" hint={`médiane ${bytes(site.median_bytes)} · max ${bytes(site.max_bytes)}`} />
-        <Stat tint="blush" value={last ? num(last.images_scanned_per_second, 1) : "—"} label="images vues par seconde" hint={`CLIP : ${num(summary.clip_images_per_second, 1)} images/s`} />
-        <Stat tint="teal" value={duration(last?.duration_seconds)} label="durée de la dernière lecture" hint={`moyenne ${duration(summary.avg_duration_seconds)} sur ${num(summary.finished)} lecture(s)`} />
-      </div>
+      <Stats>
+        <Stat value={num(site.distinct_files)} label="images du site stockées" hint={`${num(site.image_urls)} URL, ${num(site.pages_read)} pages lues`} />
+        <Stat value={bytes(site.avg_bytes)} label="poids moyen d'une image" hint={`médiane ${bytes(site.median_bytes)} · max ${bytes(site.max_bytes)}`} />
+        <Stat value={last ? num(last.images_scanned_per_second, 1) : "—"} label="images vues par seconde" hint={`CLIP : ${num(summary.clip_images_per_second, 1)} images/s`} />
+        <Stat value={duration(last?.duration_seconds)} label="durée de la dernière lecture" hint={`moyenne ${duration(summary.avg_duration_seconds)} sur ${num(summary.finished)} lecture(s)`} />
+      </Stats>
 
-      <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat tint="yellow" value={num(summary.avg_pages_per_minute, 1)} label="pages lues par minute" hint={`${duration(summary.avg_seconds_per_page)} de rendu par page`} />
-        <Stat tint="mint" value={num(summary.avg_images_per_page, 1)} label="images par page" hint={`${num(site.image_page_links)} liens image-page`} />
-        <Stat tint="blush" value={bytes((site.stored_bytes ?? 0) + (library.total_bytes ?? 0))} label="stockage utilisé" hint={`copies des images ${bytes(site.stored_bytes)} · bibliothèque ${bytes(library.total_bytes)}`} />
-        <Stat tint="teal" value={percent(matching.total.false_positive_rate)} label="de faux positifs" hint={`sur ${num(matching.total.reviewed)} correspondance(s) décidée(s)`} />
-      </div>
+      <Stats className="mt-4">
+        <Stat value={num(summary.avg_pages_per_minute, 1)} label="pages lues par minute" hint={`${duration(summary.avg_seconds_per_page)} de rendu par page`} />
+        <Stat value={num(summary.avg_images_per_page, 1)} label="images par page" hint={`${num(site.image_page_links)} liens image-page`} />
+        <Stat value={bytes((site.stored_bytes ?? 0) + (library.total_bytes ?? 0))} label="stockage utilisé" hint={`copies des images ${bytes(site.stored_bytes)} · bibliothèque ${bytes(library.total_bytes)}`} />
+        <Stat value={percent(matching.total.false_positive_rate)} label="de faux positifs" hint={`sur ${num(matching.total.reviewed)} correspondance(s) décidée(s)`} />
+      </Stats>
     </>
   );
 }

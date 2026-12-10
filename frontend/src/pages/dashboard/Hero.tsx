@@ -1,37 +1,35 @@
 import { Link } from "react-router";
+import { Num } from "../../components/Num";
 import { Icon } from "../../components/icons";
 import { InfoTip } from "../../components/SettingsBlock";
-import { Bar, LinkButton, Skeleton, cx } from "../../components/ui";
+import { LinkButton, cx, linkClass } from "../../components/ui";
 import { formatDateTime, hostOf, plural } from "../../lib/format";
 import { useOrg } from "../../lib/org";
 import type { Overview } from "../../types";
 
-/** The number of expired visuals still online, and what the last reading covered. */
-export function Hero(props: { overview: Overview }) {
+/** The number of expired visuals still online, and what the last reading covered. Without a frame: a sentence, one button, and the last reading beside it. */
+export function Hero(props: { overview: Overview; index: number }) {
   const { link } = useOrg();
   const { dashboard, stats, last_crawl: lastCrawl } = props.overview;
   const hero = dashboard.expired_online;
   return (
-    <section className="grid gap-8 rounded-xl border border-ink bg-paper p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
-      <div>
-        <span className={cx("inline-flex items-center rounded-full border border-ink px-3 py-0.5 text-xs font-medium", hero ? "bg-yellow" : "bg-mint")}>
-          {hero ? "À traiter en priorité" : "Tout est en règle"}
-        </span>
-        <h2 className="font-display mt-5 text-[40px] leading-[1.15] md:text-[56px]">
-          <span className={cx("marker", !hero && "!bg-mint")}>{hero}</span>{" "}
-          {hero ? `${hero > 1 ? "visuels expirés sont encore" : "visuel expiré est encore"} en ligne` : "visuel expiré en ligne"}
+    <section className="enter flex flex-wrap items-end justify-between gap-x-16 gap-y-10" style={{ "--i": props.index } as React.CSSProperties}>
+      <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-6">
+        <h2 className="font-display max-w-[640px] text-[40px] leading-[1.15] md:text-[52px] md:leading-[60px]">
+          <span className={cx("marker reveal", !hero && "[--marker:var(--color-mint)]")}><Num value={hero} from={0} /></span>{" "}
+          <span className="reveal">{hero ? `${hero > 1 ? "visuels expirés sont encore" : "visuel expiré est encore"} en ligne` : "visuel expiré en ligne"}</span>
         </h2>
         {hero ? (
           // The dashboard counts every deadline, so the list it opens does too (window=3650).
-          <LinkButton to={`${link("review")}?status=expire&window=3650`} variant="primary" size="lg" className="mt-6">
+          <LinkButton to={`${link("review")}?status=expire&window=3650`} variant="primary" size="lg" className="reveal w-fit">
             Commencer le tri
-            <Icon name="arrow" size={16} strokeWidth={2} />
+            <Icon name="arrow" size={16} strokeWidth={1.5} />
           </LinkButton>
         ) : null}
         {dashboard.unreferenced_online ? (
-          <p className="mt-5 max-w-xl border-t border-line pt-4 text-sm text-ink-soft">
+          <p className="reveal max-w-md text-sm leading-[22px] text-ink-soft">
             {hero ? "Par ailleurs, " : "Attention : "}
-            <Link className="font-medium text-ink underline underline-offset-2" to={link("online-images")}>
+            <Link className={linkClass} to={link("online-images")}>
               {plural(dashboard.unreferenced_online, "image en ligne n'a", "images en ligne n'ont")} jamais eu ses droits vérifiés
             </Link>
             <InfoTip>Certaines sont peut-être expirées : elles ne sont pas comptées ici tant qu'elles ne sont pas dans la bibliothèque.</InfoTip>
@@ -47,13 +45,15 @@ function LastCrawl(props: { lastCrawl: NonNullable<Overview["last_crawl"]>; dash
   const { lastCrawl, dashboard, stats } = props;
   const readAt = lastCrawl.finished_at ?? lastCrawl.started_at;
   return (
-    <div className="rounded-xl border border-ink bg-mint p-5">
-      <p className="text-[13px] text-ink-soft">Dernière lecture</p>
-      <p className="mt-1 truncate font-mono text-[13px]" title={lastCrawl.site_url}>
-        {lastCrawl.site_label ? `${lastCrawl.site_label} · ` : ""}{hostOf(lastCrawl.site_url)}
-      </p>
-      <p className="text-[13px] text-ink-soft">{formatDateTime(readAt)}</p>
-      <dl className="mt-4 grid gap-2 border-t border-ink/25 pt-4 text-sm">
+    <div className="grid w-full gap-3 border-l border-line pl-6 sm:w-[280px]">
+      <div>
+        <p className="text-[13px] text-muted">Dernière lecture</p>
+        <p className="reveal mt-0.5 w-fit max-w-full truncate font-mono text-[13px]" title={lastCrawl.site_url}>
+          {lastCrawl.site_label ? `${lastCrawl.site_label} · ` : ""}{hostOf(lastCrawl.site_url)}
+        </p>
+        <p className="reveal mt-0.5 w-fit text-[13px] text-ink-soft">{formatDateTime(readAt)}</p>
+      </div>
+      <dl className="grid gap-2 text-sm">
         <Row label="Visuels trouvés en ligne" value={dashboard.references_online} />
         <Row label="Pages lues" value={stats.pages_crawled} />
         <Row label="Images comparées" value={stats.site_images} />
@@ -67,29 +67,7 @@ function Row(props: { label: string; value: number }) {
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-ink-soft">{props.label}</dt>
-      <dd className="font-medium tabular">{props.value.toLocaleString("fr-FR")}</dd>
+      <dd className="reveal"><Num value={props.value} from={0} /></dd>
     </div>
-  );
-}
-
-/** The first load of `Hero`: the same grid and the same texts, with a bar in place of every word. */
-export function HeroSkeleton() {
-  return (
-    <section className="grid gap-8 rounded-xl border border-ink/20 bg-paper p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center" aria-hidden>
-      <div>
-        <Skeleton className="h-[22px] w-40 rounded-full" />
-        <h2 className="font-display mt-5 text-[40px] leading-[1.15] md:text-[56px]"><Bar /><Bar width="85%" /><Bar width="30%" /></h2>
-        <Skeleton className="mt-6 h-11 w-44 rounded-lg" />
-        <p className="mt-5 max-w-xl border-t border-line pt-4 text-sm"><Bar width="70%" /></p>
-      </div>
-      <div className="rounded-xl border border-ink/20 bg-mint/40 p-5">
-        <p className="text-[13px]"><Bar width="40%" /></p>
-        <p className="mt-1 font-mono text-[13px]"><Bar width="55%" /></p>
-        <p className="text-[13px]"><Bar width="35%" /></p>
-        <dl className="mt-4 grid gap-2 border-t border-ink/10 pt-4 text-sm">
-          {[0, 1, 2].map((key) => <div key={key} className="flex justify-between gap-3"><span className="w-1/2"><Bar /></span><span className="w-10"><Bar /></span></div>)}
-        </dl>
-      </div>
-    </section>
   );
 }

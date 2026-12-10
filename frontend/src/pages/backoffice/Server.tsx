@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ShareBar } from "../../components/charts";
 import { Section, Table } from "../../components/insights";
-import { EmptyState, PageHeader, Skeleton, Stat, StatusBadge, cx } from "../../components/ui";
+import { EmptyState, PageHeader, Skeleton, Stat, Stats, StatusBadge, cx } from "../../components/ui";
 import { api, errorMessage } from "../../lib/api";
 import { bytes, duration, num, percent, plural } from "../../lib/format";
 import { toneClass } from "../BackOfficeSections";
@@ -46,12 +46,12 @@ function HostStats(props: { host: ServiceReading["reading"]["host"] }) {
   const { host } = props;
   const memoryUsed = host.memory_total && host.memory_available ? host.memory_total - host.memory_available : null;
   return (
-    <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <Stat tint="yellow" value={num(host.load[0], 2)} label="charge de la machine" hint={`sur ${num(host.cpus)} cœur(s) · 5 min ${num(host.load[1], 2)} · 15 min ${num(host.load[2], 2)}`} />
-      <Stat tint="mint" value={memoryUsed && host.memory_total ? percent(memoryUsed / host.memory_total) : "—"} label="mémoire de la machine" hint={`${bytes(memoryUsed)} sur ${bytes(host.memory_total)}`} />
-      <Stat tint="blush" value={percent(host.disk_used / host.disk_total)} label="disque" hint={`${bytes(host.disk_used)} sur ${bytes(host.disk_total)}`} />
-      <Stat tint="teal" value={num(host.cpus)} label="cœurs" hint="100 % = un cœur, comme docker stats" />
-    </div>
+    <Stats className="mb-4">
+      <Stat value={num(host.load[0], 2)} label="charge de la machine" hint={`sur ${num(host.cpus)} cœur(s) · 5 min ${num(host.load[1], 2)} · 15 min ${num(host.load[2], 2)}`} />
+      <Stat value={memoryUsed && host.memory_total ? percent(memoryUsed / host.memory_total) : "—"} label="mémoire de la machine" hint={`${bytes(memoryUsed)} sur ${bytes(host.memory_total)}`} />
+      <Stat value={percent(host.disk_used / host.disk_total)} label="disque" hint={`${bytes(host.disk_used)} sur ${bytes(host.disk_total)}`} />
+      <Stat value={num(host.cpus)} label="cœurs" hint="100 % = un cœur, comme docker stats" />
+    </Stats>
   );
 }
 
