@@ -2,7 +2,7 @@ import { LoadError } from "../../components/busy";
 import { Link } from "react-router";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
-import { Checkbox, SettingsSkeleton } from "../../components/ui";
+import { Switch, SettingsSkeleton } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useOrg } from "../../lib/org";
 import { useLogoMutations, useLogos } from "../../lib/siteImages";
@@ -22,7 +22,7 @@ export function Logos() {
       description="Nyra reconnaît une image qui est un logo à son aspect d'ensemble : une photo où un logo apparaît n'est jamais écartée. Désactivé par défaut."
     >
       <div className="grid gap-4 p-5">
-        <Checkbox
+        <Switch
           checked={enabled}
           disabled={setEnabled.isPending}
           onChange={(value) =>

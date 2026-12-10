@@ -121,7 +121,7 @@ function Breadcrumb({ trail, onPick }: { trail: Collection[]; onPick: (id: strin
 
 function Row(props: { depth: number; active: boolean; label: string; count: number; onSelect: () => void; chevron?: { expanded: boolean } }) {
   return (
-    <div className={cx("flex items-center rounded-lg text-[13.5px]", props.active ? "bg-side font-medium text-ink" : "text-ink-soft hover:bg-side/60")} style={{ paddingLeft: (props.depth - 1) * 14 }}>
+    <div className={cx("flex items-center rounded-lg text-[13.5px] transition-colors duration-(--motion-fast)", props.active ? "bg-selected font-medium text-ink" : "text-ink-soft hover:bg-sunk")} style={{ paddingLeft: (props.depth - 1) * 14 }}>
       {props.chevron ? (
         <span aria-hidden className="grid h-7 w-6 shrink-0 place-items-center text-muted">
           <Icon name="arrow" size={12} className={cx("transition-transform", props.chevron.expanded && "rotate-90")} />

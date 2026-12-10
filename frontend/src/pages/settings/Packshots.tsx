@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { LoadError } from "../../components/busy";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
-import { Checkbox, SettingsSkeleton } from "../../components/ui";
+import { Switch, SettingsSkeleton } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useOrg } from "../../lib/org";
 import { usePackshotMutations, usePackshots } from "../../lib/siteImages";
@@ -22,7 +22,7 @@ export function Packshots() {
       description="Un packshot est une photo de produit seul sur un fond uni, comme celles d'un catalogue. Nyra les repère avec deux signaux : l'aspect d'ensemble de l'image et le bord de l'image d'une seule couleur. Désactivé par défaut."
     >
       <div className="grid gap-4 p-5">
-        <Checkbox
+        <Switch
           checked={enabled}
           disabled={!available || setEnabled.isPending}
           onChange={(value) =>
