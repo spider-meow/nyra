@@ -85,9 +85,9 @@ export function RecentCards(props: { items: LibraryItem[]; total: number; thumbs
 /** The first load of a card: the same box and the same lines, a bar in place of every word. */
 export function ReferenceCardSkeleton() {
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border border-ink/20 bg-paper" aria-hidden>
-      <Skeleton className="aspect-[4/3] rounded-none" />
-      <span className="flex flex-col gap-2 px-3.5 pt-3 pb-3.5">
+    <li className="flex flex-col rounded-xl p-2" aria-hidden>
+      <Skeleton className="aspect-[4/3] rounded-lg" />
+      <span className="flex flex-col gap-1.5 px-1 pt-3 pb-1">
         <span className="text-[13.5px]"><Bar width="75%" /></span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><Skeleton className="h-[22px] w-[118px] rounded-full" /><span className="w-[68px] text-[11.5px]"><Bar /></span></span>
       </span>
@@ -166,8 +166,8 @@ function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySele
   return (
     <li
       className={cx(
-        "group relative flex flex-col overflow-hidden rounded-xl border bg-paper transition-shadow hover:shadow-float",
-        checked ? "border-focus shadow-[0_0_0_3px_var(--color-peach-soft)]" : "border-ink",
+        "group relative flex flex-col rounded-xl p-2 transition-colors",
+        checked ? "bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.12)]" : "hover:bg-sunk",
       )}
     >
       <button
@@ -177,14 +177,14 @@ function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySele
         aria-label={`${admin ? (anySelected ? "Cocher" : "Modifier") : "Voir"} ${item.filename}`}
         {...(tick ? press.handlers : {})}
       >
-        <span className="block aspect-[4/3] overflow-hidden bg-side">
+        <span className="block aspect-[4/3] overflow-hidden rounded-lg bg-side">
           {thumbUrl ? (
-            <FadeImage src={thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <span className="block h-full w-full transition-transform duration-(--motion-move) ease-(--ease-enter) group-hover:scale-[1.02]"><FadeImage src={thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" /></span>
           ) : (
             <span className="flex h-full w-full items-center justify-center text-faint"><Icon name="library" size={32} strokeWidth={1.4} /></span>
           )}
         </span>
-        <span className="flex flex-col gap-2 px-3.5 pt-3 pb-3.5">
+        <span className="flex flex-col gap-1.5 px-1 pt-3 pb-1">
           <span className="truncate text-[13.5px] font-medium" title={item.filename}>{item.filename}</span>
           {where ? <span className="truncate text-[11.5px] text-muted" title={where}>{where}</span> : null}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -208,14 +208,14 @@ function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySele
         aria-label={`Copier le lien de ${item.filename}`}
         title="Copier le lien"
         onClick={() => void copyLink(visualLink(window.location.origin, link("library"), item.id))}
-        className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-paper/90 text-ink-soft opacity-0 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+        className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-md bg-paper/90 text-ink-soft opacity-0 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
       >
         <Icon name="link" size={15} />
       </button>
       {admin && onToggle ? (
         <input
           type="checkbox"
-          className={cx("absolute top-2.5 left-2.5 h-5 w-5 accent-ink transition-opacity", checked || anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+          className={cx("absolute top-4 left-4 h-5 w-5 accent-ink transition-opacity", checked || anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
           aria-label={`Sélectionner ${item.filename}`}
           checked={checked}
           onChange={(event) => onToggle(item.filename, event.target.checked)}

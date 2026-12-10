@@ -22,7 +22,7 @@ function Choice(props: { chosen: boolean; stop: boolean; depth: number; icon: bo
       tabIndex={props.stop ? 0 : -1}
       onClick={props.onPick}
       style={{ paddingLeft: 12 + props.depth * INDENT_PX }}
-      className={cx("flex w-full items-center gap-3 rounded-lg border py-2.5 pr-3 text-left text-sm", props.chosen ? "border-ink bg-yellow/40" : "border-transparent hover:bg-sunk")}
+      className={cx("flex w-full items-center gap-3 rounded-lg border py-2.5 pr-3 text-left text-sm", props.chosen ? "border-ink/30 bg-selected" : "border-transparent hover:bg-sunk")}
     >
       <span className={cx("grid size-5 shrink-0 place-items-center rounded-full", props.chosen ? "bg-ink text-white" : "text-faint")}>
         {props.chosen ? <Icon name="check" size={12} strokeWidth={3} /> : props.icon ? <Icon name="folders" size={16} /> : null}
