@@ -62,7 +62,7 @@ function MemberCard(props: { member: Member; last: boolean }) {
           <Button size="sm" variant="ghost" disabled={last} loading={remove.isPending && remove.variables === member.user_id} onClick={() => void leave()}>Retirer</Button>
         </div>
       ) : (
-        <p className="border-t border-line pt-3"><span className={cx("rounded-full px-2.5 py-0.5 text-[12.5px] font-medium", member.role === "admin" ? "bg-yellow" : "bg-sunk text-ink-soft")}>{ROLE_LABEL[member.role]}</span></p>
+        <p className="border-t border-line pt-3"><span className={cx("rounded-full px-2.5 py-0.5 text-[12.5px] font-medium", member.role === "admin" ? "bg-selected" : "bg-sunk text-ink-soft")}>{ROLE_LABEL[member.role]}</span></p>
       )}
       <p className="text-[12.5px] text-muted">{help}{member.you && admin && !last ? " Vous ne pouvez pas changer votre propre rôle." : ""}</p>
     </li>
@@ -125,7 +125,7 @@ function RoleChoice(props: { value: Member["role"]; onChange: (role: Member["rol
           role="radio"
           aria-checked={props.value === role}
           onClick={() => props.onChange(role)}
-          className={cx("grid gap-0.5 rounded-xl border px-4 py-3 text-left", props.value === role ? "border-2 border-ink bg-yellow/30" : "border-line-strong bg-paper hover:bg-sunk")}
+          className={cx("grid gap-0.5 rounded-xl border px-4 py-3 text-left", props.value === role ? "border-ink/40 bg-selected" : "border-line-strong bg-paper hover:bg-sunk")}
         >
           <span className="flex items-center gap-1.5 text-sm font-medium">{ROLE_LABEL[role]}{props.value === role ? <Icon name="check" size={14} strokeWidth={3} /> : null}</span>
           <span className="text-[13px] text-muted">{ROLE_HELP[role]}</span>

@@ -2,7 +2,9 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Icon, type IconName } from "../components/icons";
 import { cx, EmptyState, PageHeader, SettingsSkeleton } from "../components/ui";
+import { Swap } from "../components/busy";
 import { errorMessage } from "../lib/api";
+import { LitMark, useLit } from "../lib/lit";
 import { useOrg } from "../lib/org";
 import { useSettings } from "../lib/queries";
 import type { Settings as SettingsData } from "../types";
@@ -69,7 +71,8 @@ function SectionLink(props: { section: Section; active: boolean; onPick: () => v
       onClick={props.onPick}
       className={cx(
         "flex h-9 items-center gap-2.5 rounded-lg px-3 text-left text-sm whitespace-nowrap",
-        props.active ? "bg-sunk font-medium text-ink" : "text-muted hover:bg-sunk hover:text-ink",
+        "relative",
+        props.active ? "text-ink" : "text-muted hover:bg-sunk hover:text-ink",
       )}
     >
       <Icon name={props.section.icon} size={16} className={props.active ? "text-ink" : "text-faint"} />
@@ -81,13 +84,15 @@ function SectionLink(props: { section: Section; active: boolean; onPick: () => v
 function Nav(props: { sections: Section[]; activeId: string; onPick: (id: string) => void }) {
   const { org, brand } = useOrg();
   const titles: Record<Group, string> = { moi: "Mon compte", marque: brand.name, organisation: org.name };
+  const lit = useLit<HTMLElement>("[aria-current=page]", props.activeId);
   return (
-    <nav aria-label="Sections des réglages" className="flex flex-wrap gap-1 lg:sticky lg:top-6 lg:w-52 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:self-start">
+    <nav ref={lit.root} aria-label="Sections des réglages" className="relative flex flex-wrap gap-1 lg:sticky lg:top-6 lg:w-52 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:self-start">
+      <LitMark box={lit.box} armed={lit.armed} className="bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.07)]" />
       {(["moi", "marque", "organisation"] as Group[])
         .filter((group) => props.sections.some((section) => section.group === group))
         .map((group, index) => (
           <div key={group} className="contents">
-            <p className={cx("hidden truncate px-3 pb-1 text-xs font-medium tracking-wide text-faint uppercase lg:block", index > 0 && "pt-4")} title={titles[group]}>{titles[group]}</p>
+            <p className={cx("hidden truncate px-3 pb-1 text-xs text-muted lg:block", index > 0 && "pt-4")} title={titles[group]}>{titles[group]}</p>
             {props.sections
               .filter((section) => section.group === group)
               .map((section) => (
@@ -115,9 +120,9 @@ export function Settings() {
       <PageHeader title="Réglages" />
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
         <Nav sections={visible} activeId={active.id} onPick={(id) => setParams({ section: id }, { replace: true })} />
-        <div key={active.id} className="fade-in min-w-0 max-w-3xl flex-1">
-          <h2 className="mb-6 text-xl font-semibold tracking-tight">{active.label}</h2>
-          {settings.data ? active.render(settings.data) : <SettingsSkeleton groups={active.id === "general" ? GENERAL_GROUPS : [3]} />}
+        <div key={active.id} className="enter min-w-0 max-w-3xl flex-1">
+          <h2 className="mb-6 text-lg font-medium tracking-tight">{active.label}</h2>
+          <Swap loading={!settings.data} skeleton={<SettingsSkeleton groups={active.id === "general" ? GENERAL_GROUPS : [3]} />}>{() => active.render(settings.data!)}</Swap>
         </div>
       </div>
     </>

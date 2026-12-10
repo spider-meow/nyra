@@ -1,6 +1,6 @@
 import { LoadError } from "../../components/busy";
 import { SettingsBlock, SettingsRow } from "../../components/SettingsBlock";
-import { Checkbox, fieldClass, SettingsSkeleton } from "../../components/ui";
+import { fieldClass, SettingsSkeleton, Switch } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useOrg } from "../../lib/org";
 import { useSchedule, useSetSchedule } from "../../lib/queries";
@@ -32,7 +32,7 @@ export function Schedule() {
   return (
     <SettingsBlock title="Lectures automatiques">
       <div className="grid gap-4 p-5" aria-busy={save.isPending}>
-        <Checkbox
+        <Switch
           checked={data.enabled}
           disabled={locked}
           onChange={(enabled) => save.mutate(enabled ? { enabled, day_of_month: data.day_of_month } : { enabled })}
