@@ -105,7 +105,7 @@ export function Pages(props: { referenceId: string; data: Presence; narrowing: N
         {platformAdmin && data.pages.length ? <Button size="sm" loading={busy} disabled={Boolean(hold)} {...holdProps(hold)} onClick={() => verify(shown.map((page) => page.url))}>Vérifier ces {shown.length} pages</Button> : null}
       </div>
       {data.pages.length ? (
-        <ul className="divide-y divide-line rounded-xl border border-ink bg-paper">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
           {data.pages.map((page) => (
             <li key={page.url} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
               <a href={page.url} target="_blank" rel="noreferrer noopener" title={page.url} className="min-w-0 basis-full hover:underline lg:flex-1 lg:basis-0">

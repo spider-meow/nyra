@@ -1,4 +1,4 @@
-import { LoadError, RefreshFailed, Refreshing } from "../components/busy";
+import { LoadError, RefreshFailed, Refreshing, Swap } from "../components/busy";
 import { useState } from "react";
 import { Link } from "react-router";
 import { OrgHoldNotice, holdProps } from "../components/OrgHold";
@@ -18,7 +18,7 @@ const byUrgency = (a: VisualItem, b: VisualItem) => (a.days_left ?? Infinity) - 
 
 /** The visuals to replace: one line each, soonest expiry first, with how many pages still show it. */
 export function Visuals() {
-  const { platformAdmin, link } = useOrg();
+  const { platformAdmin } = useOrg();
   const visuals = useVisuals();
   const read = useFullRead();
   const [tab, setTab] = useState<Tab>("todo");
@@ -36,17 +36,28 @@ export function Visuals() {
       ) : undefined}
     />
   );
-  if (visuals.isLoading) return <div aria-busy="true">{header}<VisualsSkeleton /></div>;
-  if (!visuals.data) return <LoadError title="Visuels indisponibles" error={visuals.error} onRetry={() => void visuals.refetch()} retrying={visuals.isFetching} />;
-  const all = [...visuals.data.visuals].sort(byUrgency);
+  if (!visuals.isLoading && !visuals.data) return <LoadError title="Visuels indisponibles" error={visuals.error} onRetry={() => void visuals.refetch()} retrying={visuals.isFetching} />;
+  return (
+    <Refreshing active={visuals.isFetching && !visuals.isLoading}>
+      {visuals.error && visuals.data ? <RefreshFailed error={visuals.error} onRetry={() => void visuals.refetch()} retrying={visuals.isFetching} /> : null}
+      {header}
+      <Swap loading={visuals.isLoading} skeleton={<VisualsSkeleton />}>{() => <VisualsBody data={visuals.data!} read={read} tab={tab} setTab={setTab} editing={editing} sendBack={sendBack} />}</Swap>
+    </Refreshing>
+  );
+}
+
+type VisualsData = NonNullable<ReturnType<typeof useVisuals>["data"]>;
+
+function VisualsBody(props: { data: VisualsData; read: ReturnType<typeof useFullRead>; tab: Tab; setTab: (tab: Tab) => void; editing: boolean; sendBack: (item: VisualItem) => void }) {
+  const { platformAdmin, link } = useOrg();
+  const { data, read, tab, setTab, editing, sendBack } = props;
+  const all = [...data.visuals].sort(byUrgency);
   const todo = all.filter((item) => !item.replaced);
   const shown = tab === "todo" ? todo : tab === "done" ? all.filter((item) => item.replaced) : all;
   return (
-    <Refreshing active={visuals.isFetching}>
-      {visuals.error ? <RefreshFailed error={visuals.error} onRetry={() => void visuals.refetch()} retrying={visuals.isFetching} /> : null}
-      {header}
+    <>
       {platformAdmin && read.hold ? <div className="mb-4"><OrgHoldNotice hold={read.hold} /></div> : null}
-      {visuals.data.suspect_sites.map((site) => <SuspectReadNotice key={site.site_id} site={site.label || hostOf(site.site_url)} reason={site.reason} />)}
+      {data.suspect_sites.map((site) => <SuspectReadNotice key={site.site_id} site={site.label || hostOf(site.site_url)} reason={site.reason} />)}
       <div className="mb-4 flex items-center gap-2">
         <Segmented<Tab>
           label="Visuels"
@@ -61,8 +72,8 @@ export function Visuals() {
         <InfoTip>Les visuels dont une correspondance a été confirmée dans « À traiter ». Les pages comptées sont celles de toutes ses photos non écartées. Un visuel est remplacé quand toutes ses pages ont été relues et qu'aucune ne le montre plus. Une page qui redirige ailleurs n'est pas comptée.</InfoTip>
       </div>
       {shown.length ? (
-        <ul className="divide-y divide-line rounded-xl border border-ink bg-paper">
-          {shown.map((item) => <VisualRow key={item.reference_id} item={item} concluded={Boolean(visuals.data.redirects_concluded)} to={`${link("visuals")}/${item.reference_id}`} onSendBack={platformAdmin && editing ? () => sendBack(item) : undefined} />)}
+        <ul className="divide-y divide-line border-y border-line">
+          {shown.map((item) => <VisualRow key={item.reference_id} item={item} concluded={Boolean(data.redirects_concluded)} to={`${link("visuals")}/${item.reference_id}`} onSendBack={platformAdmin && editing ? () => sendBack(item) : undefined} />)}
         </ul>
       ) : (
         <EmptyState
@@ -71,7 +82,7 @@ export function Visuals() {
           action={<Link className="text-sm font-medium underline underline-offset-2" to={`${link("review")}?window=3650`}>Aller à « À traiter »</Link>}
         />
       )}
-    </Refreshing>
+    </>
   );
 }
 
@@ -119,8 +130,8 @@ function redirectNote(item: VisualItem, concluded: boolean): string {
 function VisualsSkeleton() {
   return (
     <div aria-hidden>
-      <Skeleton className="mb-4 h-10 w-72 rounded-xl" />
-      <ul className="divide-y divide-line rounded-xl border border-ink/20 bg-paper">
+      <Skeleton className="mb-4 h-[42px] w-72 rounded-lg" />
+      <ul className="divide-y divide-line border-y border-line">
         {[0, 1, 2, 3, 4].map((key) => (
           <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <Skeleton className="h-[46px] w-[46px] shrink-0 rounded-md" />
