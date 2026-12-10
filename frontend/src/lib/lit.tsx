@@ -19,7 +19,7 @@ export function useLit<T extends HTMLElement>(selector: string, key: unknown): {
       const lit = element.querySelector<HTMLElement>(selector);
       const to = lit?.getBoundingClientRect();
       const from = element.getBoundingClientRect();
-      setBox(lit && to && to.width ? { x: to.left - from.left, y: to.top - from.top, w: to.width, h: to.height } : null);
+      setBox(lit && to && to.width ? { x: to.left - from.left + element.scrollLeft, y: to.top - from.top, w: to.width, h: to.height } : null);
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -36,17 +36,18 @@ export function useLit<T extends HTMLElement>(selector: string, key: unknown): {
 }
 
 /** The sliding highlight behind the lit entry. Put it first in a `relative` container, under the entries. */
-export function LitMark(props: { box: Box | null; armed: boolean; className?: string; fit?: boolean }) {
+export function LitMark(props: { box: Box | null; armed: boolean; className?: string; fit?: boolean; underline?: boolean }) {
   const { box, armed } = props;
   return (
     <span
       aria-hidden
       className={cx(
-        "pointer-events-none absolute top-0 left-0 rounded-lg",
+        "pointer-events-none absolute top-0 left-0",
+        props.underline ? "h-0.5" : "rounded-lg",
         armed && (props.fit ? "transition-[transform,width,opacity] duration-(--motion-move) ease-(--ease-enter)" : "transition-[transform,opacity] duration-(--motion-move) ease-(--ease-enter)"),
         props.className,
       )}
-      style={box ? { width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)`, opacity: 1 } : { opacity: 0 }}
+      style={box ? { width: box.w, ...(props.underline ? {} : { height: box.h }), transform: `translate(${box.x}px, ${props.underline ? box.y + box.h - 2 : box.y}px)`, opacity: 1 } : { opacity: 0 }}
     />
   );
 }

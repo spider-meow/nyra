@@ -10,6 +10,7 @@ import { errorMessage } from "../lib/api";
 import { useLastKnown } from "../lib/busy";
 import { plural } from "../lib/format";
 import { LABELS_ENABLED, useAssignments, useLabels } from "../lib/labels";
+import { LitMark, useLit } from "../lib/lit";
 import { useOrg } from "../lib/org";
 import { useExclusionMutations } from "../lib/queries";
 import { useLogoMutations, useRequalify, useSiteImages } from "../lib/siteImages";
@@ -229,8 +230,10 @@ type LabelFilter = ReturnType<typeof useLabelFilter>;
 
 /** The tabs of the page, each with its total. */
 function ViewTabs(props: { view: SiteImageView; counts: SiteImagesPage["counts"] | undefined; onChange: (view: SiteImageView) => void }) {
+  const lit = useLit<HTMLDivElement>("[aria-selected=true]", props.view);
   return (
-    <div className="mb-4 flex w-full overflow-x-auto border-b border-line [scrollbar-width:none]" role="tablist" aria-label="Images en ligne">
+    <div ref={lit.root} className="relative mb-4 flex w-full overflow-x-auto border-b border-line [scrollbar-width:none]" role="tablist" aria-label="Images en ligne">
+      <LitMark {...lit} fit underline className="bg-ink" />
       {TABS.map(([name, label]) => (
         <button
           key={name}
@@ -239,8 +242,8 @@ function ViewTabs(props: { view: SiteImageView; counts: SiteImagesPage["counts"]
           aria-selected={props.view === name}
           onClick={() => props.onChange(name)}
           className={cx(
-            "-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-[13.5px]",
-            props.view === name ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+            "-mb-px whitespace-nowrap px-4 py-2.5 text-[13.5px] transition-colors duration-(--motion-base)",
+            props.view === name ? "font-medium text-ink" : "text-muted hover:text-ink",
           )}
         >
           {label} {props.counts?.[name] !== undefined ? <span className="tabular text-muted">{props.counts[name].toLocaleString("fr-FR")}</span> : null}
