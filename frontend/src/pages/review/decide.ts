@@ -6,17 +6,20 @@ import type { Decision } from "../../types";
 import { keep, type Row, type ReviewView } from "./view";
 
 /**
- * Records a decision on a photo: for each reference that matches it, or, with `everywhere`, on every occurrence of
- * the shown reference. "Annuler" puts each one back.
+ * Records a decision on photos: for each reference that matches them, or, with `everywhere`, on every occurrence of
+ * the shown reference. One message, one "Annuler" that puts each one back.
  */
 export function useDecide(view: ReviewView) {
   const toast = useToast();
-  const { review, rows, selectedIndex, setSelectedKey, decisionFilter } = view;
+  const { review, rows, selectedIndex, selectedKey, setSelectedKey, decisionFilter } = view;
 
-  return function decide(row: Row, decision: Decision | "", everywhere = false) {
-    const targets = everywhere
-      ? [{ group: row.group, hits: row.group.hits }]
-      : [{ group: row.group, hits: [row.hit] }, ...row.others.map((pair) => ({ group: pair.group, hits: [pair.hit] }))];
+  function decideRows(picked: Row[], decision: Decision | "", everywhere = false) {
+    const row = picked[0];
+    const targets = picked.flatMap((one) =>
+      everywhere
+        ? [{ group: one.group, hits: one.group.hits }]
+        : [{ group: one.group, hits: [one.hit] }, ...one.others.map((pair) => ({ group: pair.group, hits: [pair.hit] }))],
+    );
     const nextKey = rows[selectedIndex + 1]?.key ?? rows[selectedIndex - 1]?.key ?? null;
     const send = (target: (typeof targets)[number], value: Decision | "", ids: string[]) =>
       review.mutateAsync({ referenceId: target.group.reference_id, siteImageIds: ids, decision: value });
@@ -35,8 +38,8 @@ export function useDecide(view: ReviewView) {
       () =>
         toast.show({
           tone: "success",
-          message: decision ? `${decisionLabel[decision]}${suffix(everywhere, targets.length, row.group.hits.length)}` : "Décision retirée",
-          description: row.group.filename,
+          message: decision ? `${decisionLabel[decision]}${picked.length > 1 ? ` · ${plural(picked.length, "photo")}` : suffix(everywhere, targets.length, row.group.hits.length)}` : "Décision retirée",
+          description: picked.length > 1 ? undefined : row.group.filename,
           action: { label: "Annuler", onClick: undo },
           duration: 5000,
         }),
@@ -44,8 +47,12 @@ export function useDecide(view: ReviewView) {
         toast.show({ tone: "error", message: "La décision n'a pas été enregistrée", description: `${errorMessage(error)} Elle a été annulée à l'écran.` }),
     );
     // Move on when the decided row will leave the current filter.
-    if (decision && !keep({ ...row.hit, decision }, decisionFilter)) setSelectedKey(nextKey);
-  };
+    const current = picked.find((one) => one.key === selectedKey);
+    if (decision && current && !keep({ ...current.hit, decision }, decisionFilter)) setSelectedKey(nextKey);
+  }
+  const decide = (row: Row, decision: Decision | "", everywhere = false) => decideRows([row], decision, everywhere);
+  decide.many = decideRows;
+  return decide;
 }
 
 /** " · 3 références" for a photo several references match, " · 5 occurrences" for "all occurrences", else nothing. */

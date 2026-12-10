@@ -6,6 +6,7 @@ import { Bar, Card, EmptyState, Kbd, LinkButton, PageHeader, Skeleton } from "..
 import { plural } from "../lib/format";
 import { useOrg } from "../lib/org";
 import { useOverview } from "../lib/queries";
+import { BulkBar } from "./review/BulkBar";
 import { useDecide, useShortcuts } from "./review/decide";
 import { ReviewFilters, ReviewTabs } from "./review/Filters";
 import { MissingList, OccurrenceList, OccurrenceListSkeleton } from "./review/List";
@@ -44,6 +45,7 @@ export function Review() {
       <ReviewFilters view={view} />
       <ReviewTabs view={view} />
       <Results view={view} compare={compare} />
+      <BulkBar view={view} decide={decide} />
       <Modal open={panelOpen && selected !== null} onClose={() => setPanelOpen(false)} title="Comparer" wide>
         {compare}
       </Modal>

@@ -117,6 +117,19 @@ function useSelection(rows: Row[], shown: number, setShown: (value: number) => v
   return { selectedKey, setSelectedKey, panelOpen, setPanelOpen, listRef, selectedIndex, selected, select, move };
 }
 
+/** The rows ticked for a decision on several photos at once; a row that leaves the list (filter, decision) is unticked. */
+function useChecked(rows: Row[]) {
+  const [keys, setKeys] = useState<ReadonlySet<string>>(new Set());
+  const checkedRows = useMemo(() => rows.filter((row) => keys.has(row.key)), [rows, keys]);
+  const toggle = (key: string) =>
+    setKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  return { checkedRows, toggle, clearChecked: () => setKeys(new Set()) };
+}
+
 /** Everything the page shows: the answer, the filters, the rows, the selection. */
 export function useReviewView() {
   const filters = useFilters();
@@ -124,6 +137,7 @@ export function useReviewView() {
   const review = useReview();
   const { rows, missing } = useRows(matches.data, filters);
   const selection = useSelection(rows, filters.shown, filters.setShown);
+  const checked = useChecked(rows);
   const data = matches.data;
   const counts = {
     found: data?.confirmed.length ?? 0,
@@ -134,7 +148,7 @@ export function useReviewView() {
   };
   // The countries on offer come from the answer (always every label, whichever one is chosen).
   const countries = matches.data?.countries ?? [];
-  return { ...filters, ...selection, matches, review, rows, missing, counts, countries, showMore: () => filters.setShown((value) => value + 100) };
+  return { ...filters, ...selection, ...checked, matches, review, rows, missing, counts, countries, showMore: () => filters.setShown((value) => value + 100) };
 }
 
 export type ReviewView = ReturnType<typeof useReviewView>;
