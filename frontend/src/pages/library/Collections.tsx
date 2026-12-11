@@ -5,6 +5,7 @@ import { usePresence } from "../../components/feedback";
 import { Icon } from "../../components/icons";
 import { cx } from "../../components/ui";
 import { useOrg } from "../../lib/org";
+import type { Collection } from "../../types";
 import type { LibraryView } from "./view";
 
 type Choice = { id: string; label: string; count: number; depth: number };
@@ -73,7 +74,7 @@ export function CollectionPicker({ view }: { view: LibraryView }) {
                   style={{ paddingLeft: 10 + row.depth * 16 }}
                   className={cx("flex w-full items-baseline justify-between gap-4 rounded-lg py-1.5 pr-2.5 text-left text-[13.5px] transition-colors duration-(--motion-fast)", view.scope === row.id ? "bg-selected font-medium" : "hover:bg-sunk", row.depth > 0 && "text-ink-soft")}
                 >
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{row.label}</span>
+                  <span className="block lowercase first-letter:uppercase min-w-0 [overflow-wrap:anywhere]">{row.label}</span>
                   <span className="font-mono text-[11.5px] text-muted tabular">{row.count.toLocaleString("fr-FR")}</span>
                 </button>
               </li>
@@ -89,4 +90,60 @@ export function CollectionPicker({ view }: { view: LibraryView }) {
       ) : null}
     </div>
   );
+}
+
+/** The names are typed in capitals in some libraries: in the lists they read in sentence case (the data is untouched). */
+const nice = "block lowercase first-letter:uppercase";
+
+function Row(props: { depth: number; active: boolean; label: string; count: number; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onSelect}
+      aria-current={props.active ? "true" : undefined}
+      style={{ paddingLeft: 10 + props.depth * 14 }}
+      className={cx("flex w-full items-baseline justify-between gap-2.5 rounded-lg py-1.5 pr-2.5 text-left text-[13.5px] leading-snug transition-colors duration-(--motion-fast)", props.active ? "bg-selected font-medium text-ink" : props.depth ? "text-ink-soft hover:bg-sunk" : "text-ink hover:bg-sunk")}
+    >
+      <span className={cx(nice, "min-w-0 [overflow-wrap:anywhere]")}>{props.label}</span>
+      <span className="shrink-0 font-mono text-[11.5px] text-muted tabular">{props.count.toLocaleString("fr-FR")}</span>
+    </button>
+  );
+}
+
+/**
+ * The side list of a wide screen: "Tous", then the first level, and the levels below only for the collection being looked at (accordion),
+ * so it stays short. No frames, no icons. It folds away to give the photos the whole width.
+ */
+export function CollectionRail({ view, onFold }: { view: LibraryView; onFold: () => void }) {
+  const { folders, folderCounts, scope } = view;
+  // A function, not a component: it calls itself for the levels below.
+  function node(collection: Collection, depth: number) {
+    const kids = folders.children.get(collection.id) ?? [];
+    return (
+      <li key={collection.id}>
+        <Row depth={depth} active={scope === collection.id} label={collection.name} count={folderCounts[collection.id] ?? 0} onSelect={() => view.setScope(collection.id)} />
+        {kids.length && folders.subtree(collection.id).includes(scope) ? <ul className="fade-in">{kids.map((child) => node(child, depth + 1))}</ul> : null}
+      </li>
+    );
+  }
+  return (
+    <nav aria-label="Collections" className="sticky top-6 hidden lg:block">
+      <div className="mb-2 flex items-center justify-between pr-1 pl-2.5 text-xs text-muted">
+        Collections
+        <button type="button" aria-label="Replier la liste des collections" title="Replier" onClick={onFold} className="grid h-7 w-7 place-items-center rounded-md hover:bg-sunk hover:text-ink">
+          <Icon name="arrow" size={14} className="rotate-180" />
+        </button>
+      </div>
+      <ul className="flex flex-col gap-px">
+        <li><Row depth={0} active={scope === "all"} label="Tous les visuels" count={folderCounts.all} onSelect={() => view.setScope("all")} /></li>
+        {(folders.children.get(null) ?? []).map((collection) => node(collection, 0))}
+        {folderCounts.none || scope === "none" ? <li><Row depth={0} active={scope === "none"} label="Non classés" count={folderCounts.none} onSelect={() => view.setScope("none")} /></li> : null}
+      </ul>
+    </nav>
+  );
+}
+
+/** What the rail says about where we are, above the photos. */
+export function scopeName(view: LibraryView): string {
+  return view.scope === "all" ? "Tous les visuels" : view.scope === "none" ? "Non classés" : view.folders.byId.get(view.scope)?.name ?? "Tous les visuels";
 }

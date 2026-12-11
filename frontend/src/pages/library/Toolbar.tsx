@@ -2,7 +2,8 @@ import { Link } from "react-router";
 import { ContentFilter } from "../../components/Labels";
 import { InfoTip } from "../../components/SettingsBlock";
 import { Dropdown } from "../../components/Dropdown";
-import { CollectionPicker } from "./CollectionPicker";
+import { Icon } from "../../components/icons";
+import { CollectionPicker } from "./Collections";
 import { Chip, SearchField } from "../../components/ui";
 import { useLabels } from "../../lib/labels";
 import { useOrg } from "../../lib/org";
@@ -23,7 +24,7 @@ const SORTS = [{ value: "expiry", label: "Trier : échéance" }, { value: "name"
 const menuButton = "h-9 rounded-lg border border-line-strong bg-paper px-3.5 text-sm hover:bg-sunk";
 
 /** Search, one menu for the deadline (what the tabs and the status chips used to be), one for the sort, then the tag filters and the `#library-tags` suggestions the tag fields use. */
-export function LibraryToolbar(props: { view: LibraryView; onTab: (tab: Tab) => void }) {
+export function LibraryToolbar(props: { view: LibraryView; onTab: (tab: Tab) => void; railOpen: boolean; onUnfold: () => void }) {
   const { admin, link } = useOrg();
   const labels = useLabels().data?.labels ?? [];
   const view = props.view;
@@ -38,7 +39,13 @@ export function LibraryToolbar(props: { view: LibraryView; onTab: (tab: Tab) => 
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <CollectionPicker view={view} />
+        {/* With the side list on a wide screen the picker is for the narrow ones; with it folded, for all, and a button brings the list back. */}
+        <div className={props.railOpen ? "contents lg:hidden" : "contents"}><CollectionPicker view={view} /></div>
+        {props.railOpen ? null : (
+          <button type="button" aria-label="Afficher la liste des collections" title="Afficher la liste" onClick={props.onUnfold} className="hidden h-9 w-9 place-items-center rounded-lg border border-line-strong text-ink-soft hover:bg-sunk hover:text-ink lg:grid">
+            <Icon name="menu" size={16} />
+          </button>
+        )}
         <SearchField id="lib-search" placeholder="Rechercher : classic decanter, winter…" className="w-full sm:w-64" value={view.query} onChange={view.setQuery} />
         <div className="w-44">
           <Dropdown aria-label="Échéance" className={menuButton} value={deadline} onChange={pick} options={DEADLINES.map((item) => ({ value: item.value, label: <>{item.label} <span className="font-mono text-xs text-muted tabular">{count(item.value)}</span></> }))} trigger={`Échéance : ${DEADLINES.find((item) => item.value === deadline)?.label.toLowerCase()}`} />
