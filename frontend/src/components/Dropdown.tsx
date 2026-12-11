@@ -21,7 +21,7 @@ type DropdownProps = {
 };
 
 /** While `open`, a press outside `root` closes it. */
-function useOutsideClose(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
+export function useOutsideClose(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
     if (!open) return;
     const onDown = (event: MouseEvent) => {
