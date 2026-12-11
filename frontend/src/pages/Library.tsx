@@ -2,7 +2,7 @@ import { LoadError } from "../components/busy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Present, useToast } from "../components/feedback";
-import { Bar, Button, EmptyState, PageHeader, Skeleton } from "../components/ui";
+import { Button, EmptyState, PageHeader, Skeleton } from "../components/ui";
 import { useOrg } from "../lib/org";
 import { useAssignments, useLabels } from "../lib/labels";
 import { useLibrary, useLibraryThumbs } from "../lib/queries";
@@ -10,31 +10,20 @@ import type { LibraryItem } from "../types";
 import { readAddress, writeAddress } from "./library/address";
 import { EditReference } from "./library/EditReference";
 import { ImportCsv } from "./library/ImportCsv";
-import { CollectionTree } from "./library/CollectionTree";
-import { LibraryGrid, ReferenceCardSkeleton } from "./library/Grid";
+import { LibraryGrid, PHOTOS, ReferenceCardSkeleton } from "./library/Grid";
 import { SelectionBar, useRemoveReferences } from "./library/Selection";
 import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
 import { useLibraryView, type Tab } from "./library/view";
 
-const LAYOUT = "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8";
-
-/** The first load, in the shape of the page: the rail, the controls, then the first cards (same columns as `LibraryGrid`). */
+/** The first load, in the shape of the page: the controls, then the first photos (same columns as `LibraryGrid`). */
 function LibrarySkeleton() {
-  const row = "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm";
   return (
-    <div className={LAYOUT} aria-busy="true" aria-hidden>
-      <div className="mb-5 flex flex-col gap-0.5 lg:mb-0">
-        <div className={row}><span className="w-1/2"><Bar /></span></div>
-        {[0, 1].map((key) => <div key={key} className={row}><span className="w-2/5"><Bar /></span></div>)}
-      </div>
-      <div className="min-w-0">
-        <div className="mb-3 flex flex-wrap gap-2"><Skeleton className="h-9 w-full rounded-lg sm:w-72" /><Skeleton className="h-9 w-44 rounded-lg" /><Skeleton className="h-9 w-44 rounded-lg" /></div>
-        <div className="mb-5" />
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+7)]:hidden max-sm:[&>li:nth-child(n+5)]:hidden">
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((key) => <ReferenceCardSkeleton key={key} />)}
-        </ul>
-      </div>
+    <div aria-busy="true" aria-hidden>
+      <div className="mb-5 flex flex-wrap gap-2"><Skeleton className="h-9 w-full rounded-lg sm:w-60" /><Skeleton className="h-9 w-full rounded-lg sm:w-64" /><Skeleton className="h-9 w-44 rounded-lg" /></div>
+      <ul className={PHOTOS}>
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => <ReferenceCardSkeleton key={key} />)}
+      </ul>
     </div>
   );
 }
@@ -125,15 +114,12 @@ export function Library() {
           <LibraryNotice loading={library.isLoading} error={library.error} admin={admin} uploading={up.uploader.uploading} onPick={up.pick} onRetry={() => void library.refetch()} retrying={library.isFetching} />
         </DropZone>
       ) : (
-        <div className={`enter ${LAYOUT}`}>
-          <CollectionTree view={view} />
-          <div className="min-w-0">
+        <div className="enter">
           <LibraryToolbar view={view} onTab={changeTab} />
           {thumbs.failed ? <p role="status" className="mb-3 text-[13px] text-muted">Vignettes indisponibles pour le moment.</p> : null}
           <DropZone up={up} folders={view.folders} current={openFolder}>
-            <LibraryGrid view={view} thumbs={thumbs.urls} labelsOf={labelsOf} selected={selected} setSelected={setPicked} onEdit={openVisual} />
+            <LibraryGrid view={view} thumbs={thumbs.urls} selected={selected} setSelected={setPicked} onEdit={openVisual} />
           </DropZone>
-          </div>
         </div>
       )}
 

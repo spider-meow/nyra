@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ContentFilter } from "../../components/Labels";
 import { InfoTip } from "../../components/SettingsBlock";
 import { Dropdown } from "../../components/Dropdown";
+import { CollectionPicker } from "./CollectionPicker";
 import { Chip, SearchField } from "../../components/ui";
 import { useLabels } from "../../lib/labels";
 import { useOrg } from "../../lib/org";
@@ -37,11 +38,12 @@ export function LibraryToolbar(props: { view: LibraryView; onTab: (tab: Tab) => 
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <SearchField id="lib-search" placeholder="Rechercher : classic decanter, winter…" className="w-full sm:w-72" value={view.query} onChange={view.setQuery} />
+        <CollectionPicker view={view} />
+        <SearchField id="lib-search" placeholder="Rechercher : classic decanter, winter…" className="w-full sm:w-64" value={view.query} onChange={view.setQuery} />
         <div className="w-44">
           <Dropdown aria-label="Échéance" className={menuButton} value={deadline} onChange={pick} options={DEADLINES.map((item) => ({ value: item.value, label: <>{item.label} <span className="font-mono text-xs text-muted tabular">{count(item.value)}</span></> }))} trigger={`Échéance : ${DEADLINES.find((item) => item.value === deadline)?.label.toLowerCase()}`} />
         </div>
-        <div className="w-44">
+        <div className="w-44 sm:ml-auto">
           <Dropdown aria-label="Trier par" className={menuButton} value={view.sort} onChange={(value) => view.setSort(value as "expiry" | "name")} options={SORTS} />
         </div>
       </div>

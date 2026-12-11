@@ -1,30 +1,27 @@
 import { useEffect, useRef, type PointerEvent } from "react";
 import { Icon } from "../../components/icons";
-import { LabelChips } from "../../components/Labels";
-import { Bar, Button, FadeImage, Skeleton, StatusBadge, cx } from "../../components/ui";
-import { formatDate, rightsText } from "../../lib/format";
+import { Button, FadeImage, Skeleton, StatusBadge, cx, statusDot } from "../../components/ui";
+import { rightsText } from "../../lib/format";
 import { useOrg } from "../../lib/org";
-import type { ImageLabel, LibraryItem } from "../../types";
+import type { LibraryItem, Status } from "../../types";
 import { visualLink } from "./address";
 import { useCopyLink } from "./copyLink";
 import type { LibraryView } from "./view";
 
+/** One photo per tile, five to a row at the widest layout: the photographs are the page. */
+export const PHOTOS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+
 type Props = {
   view: LibraryView;
   thumbs: Record<string, string>;
-  labelsOf: (id: string) => ImageLabel[];
   selected: Set<string>;
   setSelected: (selected: Set<string>) => void;
   onEdit: (item: LibraryItem) => void;
 };
 
-/** "Select all" box, the visuels (first page of them), "show more" and the empty-result message. */
-export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onEdit }: Props) {
-  const { admin } = useOrg();
+/** The photos (first page of them), "show more" and the empty-result message. */
+export function LibraryGrid({ view, thumbs, selected, setSelected, onEdit }: Props) {
   const { visible, shown, tab, filtering } = view;
-  // Which collection a card is in matters when the cards come from several: the whole library, or a search.
-  const showWhere = view.scope === "all" || Boolean(view.query.trim());
-  const allVisibleSelected = visible.length > 0 && visible.every((item) => selected.has(item.filename));
 
   function toggle(filename: string, on: boolean) {
     const next = new Set(selected);
@@ -35,20 +32,9 @@ export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onE
 
   return (
     <>
-      {admin && visible.length ? (
-        <label className="mb-3 inline-flex items-center gap-2 text-[13px] text-muted">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-ink"
-            checked={allVisibleSelected}
-            onChange={(event) => setSelected(event.target.checked ? new Set(visible.map((item) => item.filename)) : new Set())}
-          />
-          Tout sélectionner
-        </label>
-      ) : null}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+      <ul className={PHOTOS}>
         {visible.slice(0, shown).map((item) => (
-          <ReferenceCard key={item.id} item={item} where={showWhere && item.collection_id ? view.folders.path(item.collection_id) : ""} labels={labelsOf(item.id)} thumbUrl={thumbs[item.filename]} checked={selected.has(item.filename)} anySelected={selected.size > 0} onEdit={onEdit} onToggle={toggle} />
+          <ReferenceCard key={item.id} item={item} thumbUrl={thumbs[item.filename]} checked={selected.has(item.filename)} anySelected={selected.size > 0} onEdit={onEdit} onToggle={toggle} />
         ))}
       </ul>
       {visible.length > shown ? (
@@ -65,17 +51,9 @@ export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onE
   );
 }
 
-/** The first load of a card: the same box and the same lines, a bar in place of every word. */
+/** The first load of a tile: the same square. */
 export function ReferenceCardSkeleton() {
-  return (
-    <li className="flex flex-col rounded-xl p-2" aria-hidden>
-      <Skeleton className="aspect-[4/3] rounded-lg" />
-      <span className="flex flex-col gap-1.5 px-1 pt-3 pb-1">
-        <span className="text-[13.5px]"><Bar width="75%" /></span>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><Skeleton className="h-[22px] w-[118px] rounded-full" /><span className="w-[68px] text-[11.5px]"><Bar /></span></span>
-      </span>
-    </li>
-  );
+  return <li aria-hidden><Skeleton className="aspect-square rounded-xl" /></li>;
 }
 
 const LONG_PRESS_MS = 450;
@@ -124,8 +102,6 @@ function useLongPress(onLongPress: () => void) {
 
 type CardProps = {
   item: LibraryItem;
-  where: string;
-  labels: ImageLabel[];
   /** Undefined until the signed URL arrives, and for good when the reference has no image to show. */
   thumbUrl: string | undefined;
   checked?: boolean;
@@ -135,11 +111,14 @@ type CardProps = {
   onToggle?: (filename: string, checked: boolean) => void;
 };
 
-function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySelected = false, onEdit, onToggle }: CardProps) {
+/** What expires soon says so on the photo; everything else is a dot (the colour of the ladder), so the wall stays calm. */
+const SOON: Status[] = ["expire", "<30j", "<90j"];
+
+function ReferenceCard({ item, thumbUrl, checked = false, anySelected = false, onEdit, onToggle }: CardProps) {
   const { admin, link } = useOrg();
   const copyLink = useCopyLink();
   const press = useLongPress(() => onToggle?.(item.filename, !checked));
-  // In selection mode a card is ticked or unticked by a touch or a click; outside it, it opens. A long press starts the selection.
+  // In selection mode a tile is ticked or unticked by a touch or a click; outside it, it opens. A long press starts the selection.
   const tick = admin && onToggle !== undefined;
   const open = () => {
     if (tick && press.wasLongPress()) return;
@@ -147,58 +126,40 @@ function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySele
     else onEdit(item);
   };
   return (
-    <li
-      className={cx(
-        "group relative flex flex-col rounded-xl p-2 transition-colors",
-        checked ? "bg-selected shadow-[inset_0_0_0_1px_rgb(26_51_0/0.12)]" : "hover:bg-sunk",
-      )}
-    >
+    <li className="group relative">
       <button
         type="button"
         onClick={open}
-        className="block text-left pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+        title={item.indexed ? item.filename : `${item.filename} · indexation en attente`}
+        className={cx("relative block aspect-square w-full overflow-hidden rounded-xl bg-side text-left transition-shadow duration-(--motion-fast) pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]", checked && "ring-2 ring-ink ring-offset-2 ring-offset-paper")}
         aria-label={`${admin ? (anySelected ? "Cocher" : "Modifier") : "Voir"} ${item.filename}`}
         {...(tick ? press.handlers : {})}
       >
-        <span className="block aspect-[4/3] overflow-hidden rounded-lg bg-side">
-          {thumbUrl ? (
-            <span className="block h-full w-full transition-transform duration-(--motion-move) ease-(--ease-enter) group-hover:scale-[1.02]"><FadeImage src={thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" /></span>
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-faint"><Icon name="library" size={32} strokeWidth={1.4} /></span>
-          )}
-        </span>
-        <span className="flex flex-col gap-1.5 px-1 pt-3 pb-1">
-          <span className="truncate text-[13.5px] font-medium" title={item.filename}>{item.filename}</span>
-          {where ? <span className="truncate text-[11.5px] text-muted" title={where}>{where}</span> : null}
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <StatusBadge status={item.status} label={item.status === "inconnue" ? undefined : rightsText(item.status, item.days_left)} />
-            {item.expiry_date ? <span className="text-[11.5px] text-muted tabular">{formatDate(item.expiry_date)}</span> : null}
-          </span>
-          {item.tags.length ? (
-            <span className="flex flex-wrap gap-1">
-              {item.tags.slice(0, 3).map((tag) => (
-                <span key={tag} className="rounded-full bg-side px-2 py-0.5 text-[11px] text-ink-soft">{tag}</span>
-              ))}
-              {item.tags.length > 3 ? <span className="px-1 py-0.5 text-[11px] text-muted">+{item.tags.length - 3}</span> : null}
-            </span>
-          ) : null}
-          <LabelChips labels={labels} />
-          {!item.indexed ? <span className="text-[11.5px] text-urgent">Indexation en attente</span> : null}
-        </span>
+        {thumbUrl ? (
+          <span className="block h-full w-full transition-transform duration-(--motion-move) ease-(--ease-enter) group-hover:scale-[1.03]"><FadeImage src={thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover" /></span>
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-faint"><Icon name="library" size={32} strokeWidth={1.4} /></span>
+        )}
+        {SOON.includes(item.status) ? (
+          <span className="absolute top-2 left-2 rounded-full bg-paper/90 px-2 py-0.5 text-xs"><StatusBadge status={item.status} label={rightsText(item.status, item.days_left)} /></span>
+        ) : item.status !== "illimite" ? (
+          <span className={cx("absolute top-3 left-3 h-2 w-2 rounded-full ring-2 ring-paper/90", statusDot[item.status])} aria-hidden />
+        ) : null}
+        <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-2.5 pt-7 pb-2 text-[12.5px] text-white">{item.filename}</span>
       </button>
       <button
         type="button"
         aria-label={`Copier le lien de ${item.filename}`}
         title="Copier le lien"
         onClick={() => void copyLink(visualLink(window.location.origin, link("library"), item.id))}
-        className="absolute top-4 right-4 flex h-7 w-7 items-center justify-center rounded-md bg-paper/90 text-ink-soft opacity-0 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+        className="absolute right-2 bottom-8 flex h-7 w-7 items-center justify-center rounded-md bg-paper/90 text-ink-soft opacity-0 hover:text-ink group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
       >
         <Icon name="link" size={15} />
       </button>
-      {admin && onToggle ? (
+      {tick ? (
         <input
           type="checkbox"
-          className={cx("absolute top-4 left-4 h-5 w-5 accent-ink transition-opacity", checked || anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100")}
+          className={cx("absolute top-2 right-2 h-5 w-5 accent-ink transition-opacity", checked || anySelected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100")}
           aria-label={`Sélectionner ${item.filename}`}
           checked={checked}
           onChange={(event) => onToggle(item.filename, event.target.checked)}
