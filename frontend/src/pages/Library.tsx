@@ -10,33 +10,30 @@ import type { LibraryItem } from "../types";
 import { readAddress, writeAddress } from "./library/address";
 import { EditReference } from "./library/EditReference";
 import { ImportCsv } from "./library/ImportCsv";
-import { CollectionTree, FolderBar } from "./library/CollectionTree";
-import { LibraryGrid, RecentCards, ReferenceCardSkeleton } from "./library/Grid";
-import { SelectionHeader, useRemoveReferences } from "./library/Selection";
+import { CollectionTree } from "./library/CollectionTree";
+import { LibraryGrid, ReferenceCardSkeleton } from "./library/Grid";
+import { SelectionBar, useRemoveReferences } from "./library/Selection";
 import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
-import { newest, useLibraryView, type Tab } from "./library/view";
+import { useLibraryView, type Tab } from "./library/view";
 
-const RECENT_CARDS = 4; // one row at the widest layout
+const LAYOUT = "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8";
 
-/** The first load, in the shape of the landing: the folders, the controls, then the newest visuals on one row (same columns as `RecentCards`). */
+/** The first load, in the shape of the page: the rail, the controls, then the first cards (same columns as `LibraryGrid`). */
 function LibrarySkeleton() {
   const row = "flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm";
   return (
-    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8" aria-busy="true" aria-hidden>
+    <div className={LAYOUT} aria-busy="true" aria-hidden>
       <div className="mb-5 flex flex-col gap-0.5 lg:mb-0">
         <div className={row}><span className="w-1/2"><Bar /></span></div>
-        {[0, 1].map((key) => <div key={key} className={`${row} rounded-xl border border-line bg-paper`}><span className="w-2/5"><Bar /></span></div>)}
+        {[0, 1].map((key) => <div key={key} className={row}><span className="w-2/5"><Bar /></span></div>)}
       </div>
       <div className="min-w-0">
-        <div className="mb-5" /> {/* the room `FolderBar` takes at the top */}
-        <Skeleton className="mb-4 h-10 w-44 rounded-xl" />
-        <Skeleton className="h-10 w-full rounded-full sm:w-72" />
-        <h2 className="mt-5 mb-3 text-sm font-medium"><Bar width="8rem" /></h2>
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+4)]:hidden max-sm:[&>li:nth-child(n+3)]:hidden">
-          {[0, 1, 2, 3].map((key) => <ReferenceCardSkeleton key={key} />)}
+        <div className="mb-3 flex flex-wrap gap-2"><Skeleton className="h-9 w-full rounded-lg sm:w-72" /><Skeleton className="h-9 w-44 rounded-lg" /><Skeleton className="h-9 w-44 rounded-lg" /></div>
+        <div className="mb-5" />
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+7)]:hidden max-sm:[&>li:nth-child(n+5)]:hidden">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((key) => <ReferenceCardSkeleton key={key} />)}
         </ul>
-        <div className="mt-6 flex justify-center"><Skeleton className="h-10 w-52 rounded-lg" /></div>
       </div>
     </div>
   );
@@ -109,11 +106,7 @@ export function Library() {
   const up = useUpload(view.setScope); // after an import, the library shows the collection it went to
   const openFolder = view.scope === "all" || view.scope === "none" ? undefined : view.scope; // dropping in a collection proposes it
   const { setPicked, selected, clear } = usePicked(view.visible);
-  // A brand with collections lands on its newest few visuals: only their thumbnails are signed until a folder is opened or "Afficher tous les visuels" pressed.
-  const [showAll, setShowAll] = useState(false);
-  const browsing = view.scope === "all" && !view.filtering && !showAll && collections.length > 0;
-  const recent = useMemo(() => (browsing ? newest(view.visible, RECENT_CARDS) : []), [browsing, view.visible]);
-  const thumbs = useLibraryThumbs((browsing ? recent : view.visible.slice(0, view.shown)).map((item) => item.filename));
+  const thumbs = useLibraryThumbs(view.visible.slice(0, view.shown).map((item) => item.filename));
   const [importOpen, setImportOpen] = useState(false);
   const changeTab = (next: Tab) => { view.changeTab(next); clear(); };
   const pickedItems = useMemo(() => items.filter((item) => selected.has(item.filename)), [items, selected]);
@@ -124,11 +117,7 @@ export function Library() {
 
   return (
     <div className="relative">
-      {admin && selected.size > 0 ? (
-        <SelectionHeader items={pickedItems} visibleCount={view.visible.length} folders={view.folders} folderCounts={view.folderCounts} labels={labels} onSelectAll={() => setPicked(new Set(view.visible.map((item) => item.filename)))} onClear={clear} removing={removing} onRemove={removeNames} />
-      ) : (
-        <PageHeader title="Bibliothèque" actions={<LibraryActions up={up} onImport={() => setImportOpen(true)} />} />
-      )}
+      <PageHeader title="Bibliothèque" actions={<LibraryActions up={up} onImport={() => setImportOpen(true)} />} />
       <UploadNotices up={up} indexing={platformAdmin && Boolean(library.data?.indexing)} folders={view.folders} current={openFolder} />
 
       {library.isLoading || library.error || !items.length ? (
@@ -136,22 +125,21 @@ export function Library() {
           <LibraryNotice loading={library.isLoading} error={library.error} admin={admin} uploading={up.uploader.uploading} onPick={up.pick} onRetry={() => void library.refetch()} retrying={library.isFetching} />
         </DropZone>
       ) : (
-        <div className="enter lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className={`enter ${LAYOUT}`}>
           <CollectionTree view={view} />
           <div className="min-w-0">
-          <FolderBar view={view} />
-          <LibraryToolbar view={view} onTab={changeTab} landing={browsing} />
+          <LibraryToolbar view={view} onTab={changeTab} />
           {thumbs.failed ? <p role="status" className="mb-3 text-[13px] text-muted">Vignettes indisponibles pour le moment.</p> : null}
           <DropZone up={up} folders={view.folders} current={openFolder}>
-            {browsing ? (
-              <RecentCards items={recent} total={view.visible.length} thumbs={thumbs.urls} labelsOf={labelsOf} onEdit={openVisual} onAll={() => setShowAll(true)} />
-            ) : (
-              <LibraryGrid view={view} thumbs={thumbs.urls} labelsOf={labelsOf} selected={selected} setSelected={setPicked} onEdit={openVisual} />
-            )}
+            <LibraryGrid view={view} thumbs={thumbs.urls} labelsOf={labelsOf} selected={selected} setSelected={setPicked} onEdit={openVisual} />
           </DropZone>
           </div>
         </div>
       )}
+
+      {admin ? (
+        <SelectionBar items={pickedItems} visibleCount={view.visible.length} folders={view.folders} folderCounts={view.folderCounts} labels={labels} onSelectAll={() => setPicked(new Set(view.visible.map((item) => item.filename)))} onClear={clear} removing={removing} onRemove={removeNames} />
+      ) : null}
 
       <Present show={editing !== null}>
         <EditReference item={editing} thumbUrl={editing ? thumbs.urls[editing.filename] : undefined} onClose={closeVisual} onDelete={(item) => void removeNames([item.filename])} />

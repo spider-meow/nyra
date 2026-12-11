@@ -5,6 +5,8 @@ import { isShortText, usePersistedState } from "../../lib/storage";
 import type { Hit, Matches, Status } from "../../types";
 import { photoRows, type Row } from "./rows";
 
+const ORDER: Status[] = ["expire", "<30j", "<90j", "inconnue", "ok", "illimite"];
+
 export { focusOn, type Pair, type Row } from "./rows";
 
 type Tab = "found" | "verify" | "missing" | "later" | "free";
@@ -82,7 +84,8 @@ function useRows(data: Matches | undefined, filters: ReturnType<typeof useFilter
     const list = tab === "found" ? data?.confirmed : tab === "verify" ? data?.to_verify : tab === "later" ? data?.later : tab === "free" ? data?.unlimited : [];
     return (list ?? []).filter((item) => passes(item, statusFilter, needle));
   }, [data, tab, statusFilter, needle]);
-  const rows: Row[] = useMemo(() => photoRows(source, (hit) => keep(hit, decisionFilter)), [source, decisionFilter]);
+  // Worst status first, the order of the sections of the grid (the sort is stable: the server's order holds inside a section).
+  const rows: Row[] = useMemo(() => photoRows(source, (hit) => keep(hit, decisionFilter)).sort((a, b) => ORDER.indexOf(a.group.status) - ORDER.indexOf(b.group.status)), [source, decisionFilter]);
 
   const missing = useMemo(() => (data?.not_found ?? []).filter((item) => passes(item, statusFilter, needle)), [data, statusFilter, needle]);
   return { rows, missing };
@@ -103,7 +106,7 @@ function useSelection(rows: Row[], shown: number, setShown: (value: number) => v
 
   function select(key: string) {
     setSelectedKey(key);
-    if (!window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(true);
+    setPanelOpen(true);
   }
 
   function move(delta: number) {

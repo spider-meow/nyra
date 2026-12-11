@@ -13,20 +13,6 @@ export function summarize(items: LibraryItem[]) {
   };
 }
 
-/** "12 ont déjà une date", "aucun n'a de date", "tous ont déjà une date": one sentence for the date row. */
-export function dateHint(count: number, withDate: number): string {
-  if (withDate === 0) return count > 1 ? "Aucun n'a de date" : "Il n'a pas de date";
-  if (withDate === count) return count > 1 ? "Tous ont déjà une date" : "Il a déjà une date";
-  return `${withDate} sur ${count} ont déjà une date`;
-}
-
-/** Where the selection is today, for the collection row. */
-export function whereHint(unclassified: number, collections: number): string {
-  if (!collections) return "Aucun n'est classé";
-  const where = collections > 1 ? `${collections} collections` : "1 collection";
-  return unclassified ? `${where}, ${unclassified} non classé${unclassified > 1 ? "s" : ""}` : `Aujourd'hui dans ${where}`;
-}
-
 /** What the selection already has as a photo credit, for the credit row. */
 export function creditHint(count: number, withCredit: number): string {
   if (withCredit === 0) return "Aucun n'a de crédit";
