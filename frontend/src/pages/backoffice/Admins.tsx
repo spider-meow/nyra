@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState, type FormEvent } from "react";
 import { useConfirm, useToast } from "../../components/feedback";
 import { Section } from "../../components/insights";
@@ -67,9 +68,10 @@ export function Admins() {
     <>
       <PageHeader title="Platform admins" />
       <Section title="Platform admins">
-        {admins.isLoading ? <ListSkeleton rows={2} /> : null}
-        {admins.error ? <EmptyState title="Impossible de charger la liste" body={errorMessage(admins.error)} /> : null}
-        <ul className="divide-y divide-line">{admins.data?.admins.map((admin) => <AdminRow key={admin.user_id} admin={admin} />)}</ul>
+        <Swap loading={admins.isLoading} skeleton={<ListSkeleton rows={2} />}>{() => <>
+          {admins.error ? <EmptyState title="Impossible de charger la liste" body={errorMessage(admins.error)} /> : null}
+          <ul className="divide-y divide-line">{admins.data?.admins.map((admin) => <AdminRow key={admin.user_id} admin={admin} />)}</ul>
+        </>}</Swap>
         <AddAdmin />
       </Section>
     </>

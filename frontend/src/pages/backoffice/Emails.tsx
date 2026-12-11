@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState } from "react";
 import { Modal, Present } from "../../components/feedback";
 import { Section } from "../../components/insights";
@@ -14,7 +15,7 @@ function PreviewDialog(props: { entry: MailEntry; onClose: () => void }) {
   const [view, setView] = useState<View>("html");
   return (
     <Modal open wide title={`Aperçu : ${props.entry.label}`} onClose={props.onClose}>
-      {preview.isLoading ? <Skeleton className="h-96" /> : null}
+      <Swap loading={preview.isLoading} skeleton={<Skeleton className="h-96" />}>{() => <>
       {preview.error ? (
         <div role="alert" className="grid gap-3 text-sm">
           <p>{errorMessage(preview.error)}</p>
@@ -32,6 +33,7 @@ function PreviewDialog(props: { entry: MailEntry; onClose: () => void }) {
           )}
         </div>
       ) : null}
+      </>}</Swap>
     </Modal>
   );
 }
@@ -74,7 +76,7 @@ export function Emails() {
     <>
       <PageHeader title="E-mails" />
       <Section title="E-mails du produit" description={list.data ? (list.data.configured ? `Envoi : configuré (expéditeur ${list.data.sender})` : "Envoi non configuré : ajoutez RESEND_API_KEY et NYRA_MAIL_FROM au serveur") : undefined}>
-        {list.isLoading ? <ListSkeleton rows={4} /> : null}
+        <Swap loading={list.isLoading} skeleton={<ListSkeleton rows={4} />}>{() => <>
         {list.error ? (
           <div role="alert">
             <EmptyState title="Impossible de charger la liste" body={errorMessage(list.error)} action={<Button size="sm" onClick={() => void list.refetch()}>Réessayer</Button>} />
@@ -85,6 +87,7 @@ export function Emails() {
             {list.data.emails.map((entry) => <MailRow key={entry.key} entry={entry} configured={list.data.configured} onPreview={() => setOpen(entry)} />)}
           </ul>
         ) : null}
+        </>}</Swap>
       </Section>
       <Present show={open !== null}>{open ? <PreviewDialog entry={open} onClose={() => setOpen(null)} /> : null}</Present>
     </>

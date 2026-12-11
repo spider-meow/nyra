@@ -17,6 +17,7 @@ import {
 import { Frame } from "../components/Layout";
 import { RouteFade } from "../components/layout/RouteFade";
 import { StaffSidebar } from "../components/layout/StaffSidebar";
+import { Swap } from "../components/busy";
 import { EmptyState, PageHeader, Spinner } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -59,13 +60,15 @@ function BackOfficeContent() {
     queryFn: () => api.get<PlatformInsights>("/staff/insights"),
     refetchInterval: 30_000,
   });
-  const [metric, setMetric] = useState<HistoryMetric>("duration_seconds");
 
-  if (insights.isLoading) return <BackOfficeSkeleton />;
   // A failed background refresh keeps the data already on screen; the error shows only when there is none.
-  if (!insights.data) return <EmptyState title="Impossible de charger le back office" body={errorMessage(insights.error)} />;
+  if (!insights.isLoading && !insights.data) return <EmptyState title="Impossible de charger le back office" body={errorMessage(insights.error)} />;
+  return <Swap loading={insights.isLoading} skeleton={<BackOfficeSkeleton />}>{() => (insights.data ? <BackOfficeBody data={insights.data} /> : null)}</Swap>;
+}
 
-  const data = insights.data;
+function BackOfficeBody(props: { data: PlatformInsights }) {
+  const [metric, setMetric] = useState<HistoryMetric>("duration_seconds");
+  const { data } = props;
   const { totals, brands, crawls, queue, running, failures } = data;
 
   return (

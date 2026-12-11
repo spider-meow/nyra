@@ -1,4 +1,4 @@
-import { LoadError, RefreshFailed, Refreshing } from "../components/busy";
+import { LoadError, RefreshFailed, Refreshing, Swap } from "../components/busy";
 import { useState } from "react";
 import {
   CountList,
@@ -30,20 +30,30 @@ function StatisticsContent() {
   const insights = useInsights();
   const [metric, setMetric] = useState<HistoryMetric>("duration_seconds");
 
-  if (insights.isLoading) return <StatisticsSkeleton />;
   // A failed background refresh keeps the data already on screen, with a notice above it; the full error shows only when there is none.
-  if (!insights.data) return <LoadError title="Impossible de charger les statistiques" error={insights.error} onRetry={() => void insights.refetch()} retrying={insights.isFetching} />;
+  return (
+    <>
+      <PageHeader title="Statistiques" />
+      {!insights.isLoading && !insights.data ? (
+        <LoadError title="Impossible de charger les statistiques" error={insights.error} onRetry={() => void insights.refetch()} retrying={insights.isFetching} />
+      ) : (
+        <Swap loading={insights.isLoading} skeleton={<StatisticsSkeleton />}>
+          {() => (insights.data ? <StatisticsBody insights={insights} metric={metric} setMetric={setMetric} /> : null)}
+        </Swap>
+      )}
+    </>
+  );
+}
 
+function StatisticsBody(props: { insights: ReturnType<typeof useInsights>; metric: HistoryMetric; setMetric: (metric: HistoryMetric) => void }) {
+  const { insights, metric, setMetric } = props;
+  if (!insights.data) return null;
   const { site, formats, library, crawls, jobs, compare, matching } = insights.data;
   const { summary, last, history } = crawls;
 
   return (
     <Refreshing active={insights.isFetching}>
       {insights.error ? <RefreshFailed error={insights.error} onRetry={() => void insights.refetch()} retrying={insights.isFetching} /> : null}
-      <PageHeader
-        title="Statistiques"
-      />
-
       <StatisticsStats insights={insights.data} />
 
       <Section className="mt-6" title="Historique des lectures" aside={<MetricTabs value={metric} onChange={setMetric} />}>

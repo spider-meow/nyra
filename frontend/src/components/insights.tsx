@@ -13,7 +13,7 @@ export function Section(props: { title: string; description?: ReactNode; info?: 
     <Card className={cx("min-w-0", props.className)}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 font-medium">
             {props.title}
             {props.info ? <InfoTip>{props.info}</InfoTip> : null}
           </h2>
