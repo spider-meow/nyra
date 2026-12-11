@@ -34,7 +34,7 @@ function CopyButton(props: { text: string }) {
 
 const Section = (props: { title: string; children: ReactNode }) => (
   <section className="mt-10">
-    <h2 className="text-xs font-medium tracking-[0.06em] text-muted uppercase">{props.title}</h2>
+    <h2 className="text-[13px] font-medium text-muted">{props.title}</h2>
     {props.children}
   </section>
 );

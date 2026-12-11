@@ -16,15 +16,15 @@ const PasswordStrength = lazy(() => import("../components/PasswordStrength"));
 function Centered(props: { title: string; body?: ReactNode; children?: ReactNode }) {
   return (
     <div className="grid min-h-screen place-items-center px-4 py-10">
-      <div className="w-full max-w-[400px]">
+      <div className="enter w-full max-w-[400px]">
         <div className="mb-8 flex flex-col items-center gap-1.5">
           <p className="font-display text-[40px] leading-none">Nyra</p>
-          <a href="https://axelproject.fr" target="_blank" rel="noopener noreferrer" className="text-[11px] font-medium tracking-[0.18em] text-muted uppercase underline-offset-4 hover:text-ink hover:underline">
+          <a href="https://axelproject.fr" target="_blank" rel="noopener noreferrer" className="text-[13px] text-muted underline-offset-4 hover:text-ink hover:underline">
             by Axel Project
           </a>
         </div>
-        <Card className="p-8 shadow-float">
-          <h1 className="font-display text-[34px] leading-none">{props.title}</h1>
+        <Card className="p-8">
+          <h1 className="font-display text-[30px] leading-none">{props.title}</h1>
           {props.body ? <p className="mt-2.5 text-sm leading-relaxed text-muted">{props.body}</p> : null}
           {props.children}
         </Card>

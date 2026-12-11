@@ -165,7 +165,7 @@ function VisualRow(props: { item: VisualItem; to: string; concluded: boolean; on
           <span className="mt-1 block"><StatusBadge status={item.status} label={daysText(item.days_left)} /></span>
         </span>
         <span className="flex w-full shrink-0 flex-col items-start gap-1 sm:w-auto sm:items-end sm:text-right">
-          <span className="text-sm font-semibold tabular">{title}</span>
+          <span className="text-sm font-medium tabular">{title}</span>
           <span className="text-xs text-muted">{detail}</span>
           {note ? <span className="text-xs text-soon">{note}</span> : null}
           <span aria-hidden className="flex h-1.5 w-28 overflow-hidden rounded-full bg-sunk">

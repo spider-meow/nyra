@@ -12,10 +12,10 @@ export function Versions(props: { versions: Version[]; narrowing: Narrowing; onN
       {props.versions.map((version) => {
         const chosen = narrowing.site === version.site_id;
         return (
-          <section key={version.site_id} className={cx("rounded-xl border bg-paper p-4", chosen ? "border-ink" : "border-line")}>
+          <section key={version.site_id} className={cx("rounded-xl border bg-paper p-4", chosen ? "border-ink/30" : "border-line")}>
             <button type="button" aria-pressed={chosen} onClick={() => props.onNarrow(chosen && !narrowing.section ? {} : { site: version.site_id })} className="flex w-full items-baseline justify-between gap-3 text-left">
               <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{hostOf(version.site_url)}</span>
+                <span className="block truncate text-sm font-medium">{hostOf(version.site_url)}</span>
                 {version.label ? <span className="text-xs text-muted">{version.label}</span> : null}
               </span>
               <span className="shrink-0 text-sm tabular"><b>{version.still.toLocaleString("fr-FR")}</b> <span className="text-muted">sur {total(version)}</span></span>

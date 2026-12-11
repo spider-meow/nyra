@@ -48,7 +48,7 @@ export function PackshotFeedback({ item }: { item: SiteImage }) {
   return (
     <div className="mt-1 flex items-center gap-2 border-t border-line pt-2 text-[13px] text-ink-soft" role="group" aria-label="Packshot ?">
       <span className="flex-1">{answer === null ? "Packshot ?" : "Décidé par l'équipe"}</span>
-      <span title={tip} aria-label={`Mesures de la détection : ${tip}`} role="img" className="grid h-6 w-6 place-items-center rounded-full border border-line-strong text-xs font-semibold">i</span>
+      <span title={tip} aria-label={`Mesures de la détection : ${tip}`} role="img" className="grid h-6 w-6 place-items-center rounded-full border border-line-strong text-xs font-medium">i</span>
       {([true, false] as const).map((yes) => (
         <button
           key={String(yes)}

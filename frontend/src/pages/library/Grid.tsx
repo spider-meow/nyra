@@ -69,7 +69,7 @@ export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onE
 export function RecentCards(props: { items: LibraryItem[]; total: number; thumbs: Record<string, string>; labelsOf: (id: string) => ImageLabel[]; onEdit: (item: LibraryItem) => void; onAll: () => void }) {
   return (
     <section aria-label="Derniers ajouts">
-      {props.items.length ? <h2 className="mb-3 text-sm font-semibold">Derniers ajouts</h2> : null}
+      {props.items.length ? <h2 className="mb-3 text-sm font-medium">Derniers ajouts</h2> : null}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+4)]:hidden max-sm:[&>li:nth-child(n+3)]:hidden">
         {props.items.map((item) => (
           <ReferenceCard key={item.id} item={item} where="" labels={props.labelsOf(item.id)} thumbUrl={props.thumbs[item.filename]} onEdit={props.onEdit} />

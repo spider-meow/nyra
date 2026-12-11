@@ -61,20 +61,20 @@ export function Reports() {
           <div className="grid gap-6">
             {versions.length > 1 ? (
               <fieldset className="grid content-start gap-1.5">
-                <legend className="mb-2 font-semibold">Versions du site</legend>
+                <legend className="mb-2 font-medium">Versions du site</legend>
                 {versions.map((site) => (
                   <Checkbox key={site.id} checked={!skipped.has(site.id)} onChange={(on) => setSkipped(toggle(skipped, site.id, on))} label={site.label || hostOf(site.url)} hint={site.url} />
                 ))}
               </fieldset>
             ) : null}
             <fieldset className="grid content-start gap-1.5">
-              <legend className="mb-2 font-semibold">Contenu</legend>
+              <legend className="mb-2 font-medium">Contenu</legend>
               {CONTENTS.map(([name, label, hint]) => (
                 <Checkbox key={name} checked={include.has(name)} onChange={(on) => setInclude(toggle(include, name, !on))} label={label} hint={hint || undefined} />
               ))}
             </fieldset>
             <div>
-              <p className="mb-2 font-semibold">Langue du rapport</p>
+              <p className="mb-2 font-medium">Langue du rapport</p>
               <Segmented label="Langue du rapport" value={lang} onChange={setLang} options={[{ value: "fr", label: "Français" }, { value: "en", label: "English" }]} />
               <p className="mt-1.5 text-[13px] text-muted">Le rapport et son PDF ; les CSV restent en français.</p>
             </div>

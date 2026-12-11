@@ -50,7 +50,7 @@ export function HealthBanner(props: { queue: PlatformInsights["queue"]; running:
   return (
     <section className={cx("flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5", toneClass[state.tone])}>
       <div>
-        <p className="text-lg font-semibold">
+        <p className="text-lg font-medium">
           <span aria-hidden>{state.tone === "ok" ? "● " : "▲ "}</span>
           {state.label}
         </p>
@@ -71,7 +71,7 @@ function Mini(props: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-xs text-ink-soft">{props.label}</dt>
-      <dd className="font-semibold tabular">{props.value}</dd>
+      <dd className="font-medium tabular">{props.value}</dd>
     </div>
   );
 }

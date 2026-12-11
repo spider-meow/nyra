@@ -31,7 +31,7 @@ function Headline(props: { totals: Presence["totals"] }) {
   const unmeasured = unknown === pages;
   return (
     <div className="min-w-64 max-w-sm rounded-xl border border-line bg-sunk px-4 py-3">
-      <p className="flex items-center gap-2 text-2xl font-semibold tabular">
+      <p className="flex items-center gap-2 text-2xl font-medium tabular">
         {unmeasured ? "Pas encore mesuré" : plural(still, "page")}
         <InfoTip>
           {unmeasured

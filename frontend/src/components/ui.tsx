@@ -237,9 +237,9 @@ export function Switch(props: { checked: boolean; onChange: (value: boolean) => 
 
 export function EmptyState(props: { title: string; body?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-line-strong bg-sunk px-6 py-12 text-center">
-      <p className="font-display text-2xl">{props.title}</p>
-      {props.body ? <p className="mx-auto mt-1 max-w-md text-sm text-muted">{props.body}</p> : null}
+    <div className="enter border-y border-line px-6 py-14 text-center">
+      <p className="font-display text-xl">{props.title}</p>
+      {props.body ? <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">{props.body}</p> : null}
       {props.action ? <div className="mt-4 flex justify-center">{props.action}</div> : null}
     </div>
   );
@@ -273,7 +273,7 @@ export function SettingsSkeleton(props: { groups?: number[] }) {
     <div className="grid gap-6" aria-hidden>
       {(props.groups ?? [3, 1, 1]).map((rows, group) => (
         <section key={group}>
-          <h3 className="mb-2 text-sm font-semibold"><Bar width="6rem" /></h3>
+          <h3 className="mb-2 text-sm font-medium"><Bar width="6rem" /></h3>
           <Card padded={false} className="divide-y divide-line">
             {Array.from({ length: rows }, (_, row) => (
               <div key={row} className="flex items-center justify-between gap-6 px-5 py-4">
