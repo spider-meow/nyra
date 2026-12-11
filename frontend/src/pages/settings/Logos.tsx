@@ -1,4 +1,4 @@
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { Link } from "react-router";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
@@ -13,8 +13,9 @@ export function Logos() {
   const logos = useLogos();
   const { setEnabled } = useLogoMutations();
   const toast = useToast();
-  if (logos.isLoading) return <SettingsSkeleton groups={[2]} />;
-  if (!logos.data) return <LoadError title="Impossible de charger le réglage" error={logos.error} onRetry={() => void logos.refetch()} retrying={logos.isFetching} />;
+  if (!logos.isLoading && !logos.data) return <LoadError title="Impossible de charger le réglage" error={logos.error} onRetry={() => void logos.refetch()} retrying={logos.isFetching} />;
+  return <Swap loading={logos.isLoading} skeleton={<SettingsSkeleton groups={[2]} />}>{() => {
+  if (!logos.data) return null;
   const { enabled, items } = logos.data;
   return (
     <SettingsBlock
@@ -41,4 +42,5 @@ export function Logos() {
       </div>
     </SettingsBlock>
   );
+  }}</Swap>;
 }

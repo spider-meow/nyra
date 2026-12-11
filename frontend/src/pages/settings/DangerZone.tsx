@@ -66,7 +66,7 @@ function ConfirmDelete(props: { open: boolean; onClose: () => void }) {
           <p className="mt-3 font-medium text-ink">Cette action est définitive.</p>
         </div>
         <div>
-          <FieldLabel htmlFor="delete-brand-name">Pour confirmer, écrivez <span className="font-semibold text-ink">{brand.name}</span></FieldLabel>
+          <FieldLabel htmlFor="delete-brand-name">Pour confirmer, écrivez <span className="font-medium text-ink">{brand.name}</span></FieldLabel>
           <Input id="delete-brand-name" data-autofocus autoComplete="off" value={typed} onChange={(event) => setTyped(event.target.value)} />
         </div>
       </form>

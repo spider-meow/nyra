@@ -1,4 +1,4 @@
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
 import { Button, Skeleton, Thumb } from "../../components/ui";
@@ -19,9 +19,7 @@ export function Exclusions() {
       title={`Images exclues${org.brands.length > 1 ? ` · ${brand.name}` : ""}`}
       description="Faux positifs récurrents (logos, visuels génériques) qui ne sont plus jamais proposés, copies proches comprises. On exclut une image depuis l'écran « À traiter »."
     >
-      {exclusions.isLoading ? (
-        <div className="p-5" aria-busy="true"><Skeleton className="h-16" /></div>
-      ) : exclusions.error && !exclusions.data ? (
+      <Swap loading={exclusions.isLoading} skeleton={<div className="p-5" aria-busy="true"><Skeleton className="h-16" /></div>}>{() => exclusions.error && !exclusions.data ? (
         <div className="p-5"><LoadError title="Impossible de charger les images exclues" error={exclusions.error} onRetry={() => void exclusions.refetch()} retrying={exclusions.isFetching} /></div>
       ) : items.length ? (
         <ul className="divide-y divide-line">
@@ -56,7 +54,7 @@ export function Exclusions() {
         </ul>
       ) : (
         <p className="px-5 py-4 text-sm text-muted">Aucune image exclue.</p>
-      )}
+      )}</Swap>
     </SettingsBlock>
   );
 }

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
 import { Switch, SettingsSkeleton } from "../../components/ui";
@@ -13,8 +13,9 @@ export function Packshots() {
   const packshots = usePackshots();
   const { setEnabled } = usePackshotMutations();
   const toast = useToast();
-  if (packshots.isLoading) return <SettingsSkeleton groups={[2]} />;
-  if (!packshots.data) return <LoadError title="Impossible de charger le réglage" error={packshots.error} onRetry={() => void packshots.refetch()} retrying={packshots.isFetching} />;
+  if (!packshots.isLoading && !packshots.data) return <LoadError title="Impossible de charger le réglage" error={packshots.error} onRetry={() => void packshots.refetch()} retrying={packshots.isFetching} />;
+  return <Swap loading={packshots.isLoading} skeleton={<SettingsSkeleton groups={[2]} />}>{() => {
+  if (!packshots.data) return null;
   const { available, enabled, detected } = packshots.data;
   return (
     <SettingsBlock
@@ -48,4 +49,5 @@ export function Packshots() {
       </div>
     </SettingsBlock>
   );
+  }}</Swap>;
 }
