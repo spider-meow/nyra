@@ -16,7 +16,7 @@ export function BrandMark(props: { brand: Pick<Brand, "name" | "logo">; size?: n
   return (
     <span
       aria-hidden
-      className={cx("grid shrink-0 place-items-center rounded-lg bg-peach text-[13px] font-semibold text-bark-800", props.className)}
+      className={cx("grid shrink-0 place-items-center rounded-lg bg-peach text-[13px] font-medium text-bark-800", props.className)}
       style={{ width: size, height: size }}
     >
       {initials(props.brand.name)}

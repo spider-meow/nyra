@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Select } from "./Dropdown";
-import { LoadError, RefreshFailed, Refreshing } from "./busy";
+import { LoadError, RefreshFailed, Refreshing, Swap } from "./busy";
 import { Button, Input, Skeleton } from "./ui";
 import { api } from "../lib/api";
 import { decisionLabel, formatDateTime, jobLabel, plural } from "../lib/format";
@@ -129,7 +129,7 @@ export function AuditLog(props: { path: string; cacheKey: string }) {
         </Select>
         <Input type="date" aria-label="Depuis le" className="w-44" value={since} onChange={(event) => setSince(event.target.value)} />
       </div>
-      {log.isLoading ? <Skeleton className="m-5 h-24" /> : null}
+      <Swap loading={log.isLoading} skeleton={<Skeleton className="m-5 h-24" />}>{() => <>
       {log.error && !log.data ? <LoadError title="Impossible de charger le journal" error={log.error} onRetry={() => void log.refetch()} retrying={log.isFetching} /> : null}
       {log.error && log.data ? <div className="px-5 pt-2"><RefreshFailed error={log.error} onRetry={() => void (log.isFetchNextPageError ? log.fetchNextPage() : log.refetch())} retrying={log.isFetching} /></div> : null}
       {log.data && !events.length ? <p className="px-5 pb-5 text-sm text-muted">Aucune action enregistrée pour ces critères. Le journal garde 12 mois.</p> : null}
@@ -148,6 +148,7 @@ export function AuditLog(props: { path: string; cacheKey: string }) {
         ))}
       </ul>
       </Refreshing>
+      </>}</Swap>
       {capped ? <p className="px-5 py-3 text-sm text-muted">Affinez par date pour voir la suite.</p> : null}
       {log.hasNextPage ? (
         <div className="px-5 py-3">

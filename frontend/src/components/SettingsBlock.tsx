@@ -33,7 +33,7 @@ export function InfoTip(props: { children: ReactNode; label?: string }) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClick={() => setOpen(true)}
-        className="grid size-[18px] place-items-center rounded-full border border-line-strong text-[11px] leading-none font-semibold text-muted hover:border-ink hover:text-ink focus-visible:border-ink focus-visible:text-ink focus-visible:outline-none"
+        className="grid size-[18px] place-items-center rounded-full border border-line-strong text-[11px] leading-none font-medium text-muted hover:border-ink hover:text-ink focus-visible:border-ink focus-visible:text-ink focus-visible:outline-none"
       >
         i
       </button>
@@ -57,7 +57,7 @@ export function SettingsBlock(props: { title: ReactNode; description?: ReactNode
   return (
     <section className="mt-8 first:mt-0">
       <div className="mb-3 flex min-h-[18px] items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <h3 className="flex items-center gap-2 text-sm font-medium">
           {props.title}
           {props.description ? <InfoTip>{props.description}</InfoTip> : null}
         </h3>

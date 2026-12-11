@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState } from "react";
 import { Select } from "../../components/Dropdown";
 import { Section, Table } from "../../components/insights";
@@ -39,7 +40,7 @@ export function Billing() {
         title="Facturation"
         actions={<Button variant="primary" disabled={!lines.length} onClick={() => download(lines, month)}>Exporter en CSV</Button>}
       />
-      {orgs.isLoading ? <ListSkeleton rows={5} /> : null}
+      <Swap loading={orgs.isLoading} skeleton={<ListSkeleton rows={5} />}>{() => <>
       {orgs.error ? <EmptyState title="Impossible de charger la facturation" body={errorMessage(orgs.error)} /> : null}
       {orgs.data ? (
         <div className="grid gap-4">
@@ -62,6 +63,7 @@ export function Billing() {
           </Section>
         </div>
       ) : null}
+      </>}</Swap>
     </>
   );
 }

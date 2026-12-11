@@ -1,8 +1,8 @@
 import { Link } from "react-router";
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { useToast } from "../../components/feedback";
 import { SettingsBlock } from "../../components/SettingsBlock";
-import { Checkbox, SettingsSkeleton } from "../../components/ui";
+import { Switch, SettingsSkeleton } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
 import { useOrg } from "../../lib/org";
 import { usePackshotMutations, usePackshots } from "../../lib/siteImages";
@@ -13,8 +13,9 @@ export function Packshots() {
   const packshots = usePackshots();
   const { setEnabled } = usePackshotMutations();
   const toast = useToast();
-  if (packshots.isLoading) return <SettingsSkeleton groups={[2]} />;
-  if (!packshots.data) return <LoadError title="Impossible de charger le réglage" error={packshots.error} onRetry={() => void packshots.refetch()} retrying={packshots.isFetching} />;
+  if (!packshots.isLoading && !packshots.data) return <LoadError title="Impossible de charger le réglage" error={packshots.error} onRetry={() => void packshots.refetch()} retrying={packshots.isFetching} />;
+  return <Swap loading={packshots.isLoading} skeleton={<SettingsSkeleton groups={[2]} />}>{() => {
+  if (!packshots.data) return null;
   const { available, enabled, detected } = packshots.data;
   return (
     <SettingsBlock
@@ -22,7 +23,7 @@ export function Packshots() {
       description="Un packshot est une photo de produit seul sur un fond uni, comme celles d'un catalogue. Nyra les repère avec deux signaux : l'aspect d'ensemble de l'image et le bord de l'image d'une seule couleur. Désactivé par défaut."
     >
       <div className="grid gap-4 p-5">
-        <Checkbox
+        <Switch
           checked={enabled}
           disabled={!available || setEnabled.isPending}
           onChange={(value) =>
@@ -48,4 +49,5 @@ export function Packshots() {
       </div>
     </SettingsBlock>
   );
+  }}</Swap>;
 }

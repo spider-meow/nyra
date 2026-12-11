@@ -1,5 +1,5 @@
 import { SettingsBlock, SettingsRow } from "../../components/SettingsBlock";
-import { Checkbox, FieldLabel, Input, Segmented } from "../../components/ui";
+import { Switch, FieldLabel, Input, Segmented } from "../../components/ui";
 import type { Settings } from "../../types";
 import { numberProps, ResetButton, SaveIndicator, useOverridesForm, type OverridesForm } from "./overrides";
 
@@ -48,12 +48,12 @@ function Access(props: { form: OverridesForm }) {
   return (
     <SettingsBlock title="Accès aux sites" description="Ce que Nyra fait pour atteindre les pages, comme le ferait un visiteur.">
       <div className="grid gap-4 p-5">
-        <Checkbox
+        <Switch
           checked={form.boolOf("crawl.dismiss_overlays")}
           onChange={(value) => form.set("crawl.dismiss_overlays", String(value))}
           label="Passer les bandeaux cookies et les contrôles d'âge"
         />
-        <Checkbox
+        <Switch
           checked={form.boolOf("crawl.respect_robots_txt")}
           onChange={(value) => form.set("crawl.respect_robots_txt", String(value))}
           label="Respecter les consignes du site (robots.txt)"

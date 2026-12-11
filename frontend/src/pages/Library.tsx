@@ -32,7 +32,7 @@ function LibrarySkeleton() {
         <div className="mb-5" /> {/* the room `FolderBar` takes at the top */}
         <Skeleton className="mb-4 h-10 w-44 rounded-xl" />
         <Skeleton className="h-10 w-full rounded-full sm:w-72" />
-        <h2 className="mt-5 mb-3 text-sm font-semibold"><Bar width="8rem" /></h2>
+        <h2 className="mt-5 mb-3 text-sm font-medium"><Bar width="8rem" /></h2>
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+4)]:hidden max-sm:[&>li:nth-child(n+3)]:hidden">
           {[0, 1, 2, 3].map((key) => <ReferenceCardSkeleton key={key} />)}
         </ul>

@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState, type FormEvent } from "react";
 import { useToast } from "../../components/feedback";
 import { Section, Table } from "../../components/insights";
@@ -86,7 +87,7 @@ export function Usage() {
   return (
     <>
       <PageHeader title="Usage" />
-      {usage.isLoading ? <Skeleton className="h-72" /> : null}
+      <Swap loading={usage.isLoading} skeleton={<Skeleton className="h-72" />}>{() => <>
       {!data && usage.error ? <EmptyState title="Impossible de lire l'usage" body={errorMessage(usage.error)} /> : null}
       {data ? (
         <div className="grid gap-4">
@@ -102,6 +103,7 @@ export function Usage() {
           {org ? <LimitsForm key={org.id} org={org} defaults={data.defaults} onDone={() => setEditing(null)} /> : null}
         </div>
       ) : null}
+      </>}</Swap>
     </>
   );
 }

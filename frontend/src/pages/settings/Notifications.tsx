@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { SettingsBlock } from "../../components/SettingsBlock";
 import { Button, EmptyState, Switch, SettingsSkeleton } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
@@ -24,14 +25,15 @@ export function Notifications() {
   const query = useNotifications();
   const save = useSetNotifications();
 
-  if (query.isLoading) return <SettingsSkeleton groups={[3]} />;
-  if (query.error || !query.data?.monthly_email) {  // an answer without the field is an error, not a crash
+  if (!query.isLoading && (query.error || !query.data?.monthly_email)) {  // an answer without the field is an error, not a crash
     return (
       <div role="alert">
         <EmptyState title="Notifications indisponibles" body={errorMessage(query.error)} action={<Button size="sm" onClick={() => void query.refetch()}>Réessayer</Button>} />
       </div>
     );
   }
+  return <Swap loading={query.isLoading} skeleton={<SettingsSkeleton groups={[3]} />}>{() => {
+  if (!query.data?.monthly_email) return null;
   const state = query.data.monthly_email;
   const reason = lockedReason(state);
   return (
@@ -54,4 +56,5 @@ export function Notifications() {
       </div>
     </SettingsBlock>
   );
+  }}</Swap>;
 }

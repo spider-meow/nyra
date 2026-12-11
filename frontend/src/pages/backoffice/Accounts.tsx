@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState, type FormEvent } from "react";
 import { Select } from "../../components/Dropdown";
 import { useConfirm, useToast } from "../../components/feedback";
@@ -114,9 +115,8 @@ function OrgAdmins(props: { users: StaffUser[] | undefined; loading: boolean; er
   const rows = (props.users ?? [])
     .flatMap((user) => user.memberships.filter((m) => m.role === "admin").map((m) => ({ ...m, user })))
     .sort((a, b) => a.org_name.localeCompare(b.org_name) || a.user.email.localeCompare(b.user.email));
-  if (props.loading) return <ListSkeleton rows={4} />;
-  if (props.error) return <EmptyState title="Impossible de charger les administrateurs" body={errorMessage(props.error)} />;
-  return (
+  if (!props.loading && props.error) return <EmptyState title="Impossible de charger les administrateurs" body={errorMessage(props.error)} />;
+  return <Swap loading={Boolean(props.loading)} skeleton={<ListSkeleton rows={4} />}>{() => (
     <Section title={`${rows.length} ${rows.length > 1 ? "administrateurs" : "administrateur"} d'organisation`} info="Contrôle périodique : chaque personne doit être connue de l'organisation et toujours y travailler. « Retirer » est dans la liste des comptes ci-dessous. La case « E-mail mensuel » autorise ou bloque le résumé mensuel pour cette personne.">
       {rows.length === 0 ? <EmptyState title="Aucun administrateur d'organisation" body="Chaque organisation devrait en avoir au moins un." /> : null}
       <div className="overflow-x-auto">
@@ -152,7 +152,7 @@ function OrgAdmins(props: { users: StaffUser[] | undefined; loading: boolean; er
         </table>
       </div>
     </Section>
-  );
+  )}</Swap>;
 }
 
 /** /back-office/accounts — every account and the organizations it belongs to. */
@@ -167,9 +167,10 @@ export function Accounts() {
         <AddPerson />
         <OrgAdmins users={users.data?.users} loading={users.isLoading} error={users.error} />
         <Section title={`${users.data?.users.length ?? 0} comptes`} aside={<Input aria-label="Chercher un e-mail" placeholder="Chercher un e-mail" value={search} onChange={(event) => setSearch(event.target.value)} className="w-56" />}>
-          {users.isLoading ? <ListSkeleton rows={4} /> : null}
-          {users.error ? <EmptyState title="Impossible de charger les comptes" body={errorMessage(users.error)} /> : null}
-          <ul className="divide-y divide-line">{list.map((user) => <UserRow key={user.user_id} user={user} />)}</ul>
+          <Swap loading={users.isLoading} skeleton={<ListSkeleton rows={4} />}>{() => <>
+            {users.error ? <EmptyState title="Impossible de charger les comptes" body={errorMessage(users.error)} /> : null}
+            <ul className="divide-y divide-line">{list.map((user) => <UserRow key={user.user_id} user={user} />)}</ul>
+          </>}</Swap>
         </Section>
       </div>
     </>

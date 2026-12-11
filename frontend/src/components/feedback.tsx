@@ -366,7 +366,7 @@ export function Modal(props: ModalProps) {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
-          <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight">{shown.title}</h2>
+          <h2 className="min-w-0 truncate text-lg font-medium tracking-tight">{shown.title}</h2>
           <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted hover:bg-line hover:text-ink" aria-label="Fermer" onClick={props.onClose}>
             <Icon name="close" size={16} strokeWidth={2} />
           </button>

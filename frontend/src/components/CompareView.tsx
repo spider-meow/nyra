@@ -30,7 +30,7 @@ export function CompareView({ group, hit, onDecide, related, busy }: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-lg font-semibold tracking-tight" title={group.filename}>{group.filename}</h2>
+          <h2 className="truncate text-lg font-medium tracking-tight" title={group.filename}>{group.filename}</h2>
           <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[13px] text-muted">
             <StatusBadge status={group.status} label={rightsText(group.status, group.days_left)} />
             {group.expiry_date ? <span>Échéance {formatDate(group.expiry_date)}</span> : null}

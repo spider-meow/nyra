@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState, type FormEvent } from "react";
 import { AuditLog } from "../../components/AuditLog";
 import { useConfirm, useToast } from "../../components/feedback";
@@ -124,9 +125,10 @@ export function Organizations() {
       <PageHeader title="Organisations et marques" />
       <div className="grid gap-4">
         <NewOrganization />
-        {orgs.isLoading ? <ListSkeleton rows={3} /> : null}
-        {orgs.error ? <EmptyState title="Impossible de charger les organisations" body={errorMessage(orgs.error)} /> : null}
-        {orgs.data?.organizations.map((org) => <OrganizationCard key={org.id} org={org} />)}
+        <Swap loading={orgs.isLoading} skeleton={<ListSkeleton rows={3} />}>{() => <>
+          {orgs.error ? <EmptyState title="Impossible de charger les organisations" body={errorMessage(orgs.error)} /> : null}
+          {orgs.data?.organizations.map((org) => <OrganizationCard key={org.id} org={org} />)}
+        </>}</Swap>
       </div>
     </>
   );

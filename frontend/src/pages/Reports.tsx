@@ -42,7 +42,7 @@ export function Reports() {
       { kind: "report", body: { within_days: ALL_DEADLINES, site_ids, include: CONTENTS.map(([name]) => name).filter((name) => include.has(name)), lang } },
       {
         onSuccess: () =>
-          toast.show({ tone: "success", message: "Rapport en préparation", description: "Il apparaîtra dans la liste ci-dessous dans quelques instants, avec son PDF." }),
+          toast.show({ tone: "success", message: "Rapport en préparation", description: "Il apparaîtra dans la liste dans quelques instants, avec son PDF." }),
         onError: (error) => toast.show({ tone: "error", message: "Le rapport n'a pas été lancé", description: errorMessage(error) }),
       },
     );
@@ -54,25 +54,27 @@ export function Reports() {
     <>
       <PageHeader title="Rapports" />
 
+      {/* The form beside the history on a wide screen (the form is the shorter of the two), stacked on a narrow one. */}
+      <div className={admin ? "grid items-start gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]" : undefined}>
       {admin ? (
-        <Card className="mb-6">
-          <div className="grid gap-6 sm:grid-cols-2">
+        <Card>
+          <div className="grid gap-6">
             {versions.length > 1 ? (
               <fieldset className="grid content-start gap-1.5">
-                <legend className="mb-2 font-semibold">Versions du site</legend>
+                <legend className="mb-2 font-medium">Versions du site</legend>
                 {versions.map((site) => (
                   <Checkbox key={site.id} checked={!skipped.has(site.id)} onChange={(on) => setSkipped(toggle(skipped, site.id, on))} label={site.label || hostOf(site.url)} hint={site.url} />
                 ))}
               </fieldset>
             ) : null}
             <fieldset className="grid content-start gap-1.5">
-              <legend className="mb-2 font-semibold">Contenu</legend>
+              <legend className="mb-2 font-medium">Contenu</legend>
               {CONTENTS.map(([name, label, hint]) => (
                 <Checkbox key={name} checked={include.has(name)} onChange={(on) => setInclude(toggle(include, name, !on))} label={label} hint={hint || undefined} />
               ))}
             </fieldset>
             <div>
-              <p className="mb-2 font-semibold">Langue du rapport</p>
+              <p className="mb-2 font-medium">Langue du rapport</p>
               <Segmented label="Langue du rapport" value={lang} onChange={setLang} options={[{ value: "fr", label: "Français" }, { value: "en", label: "English" }]} />
               <p className="mt-1.5 text-[13px] text-muted">Le rapport et son PDF ; les CSV restent en français.</p>
             </div>
@@ -87,6 +89,7 @@ export function Reports() {
       ) : null}
 
       <ReportList generate={admin ? generateProps : null} />
+      </div>
     </>
   );
 }
@@ -128,7 +131,7 @@ function ReportList(props: { generate: { onClick: () => void; loading: boolean; 
 function ReportRows(props: { reports: ReturnType<typeof useReports>; generate: { onClick: () => void; loading: boolean; disabled: boolean } | null }) {
   const { admin } = useOrg();
   const { reports } = props;
-  if (!reports.data?.reports.length) return <EmptyState title="Aucun rapport" body={admin ? "Générez le premier rapport ci-dessus." : "Aucun rapport n'a encore été généré."} />;
+  if (!reports.data?.reports.length) return <EmptyState title="Aucun rapport" body={admin ? "Générez le premier rapport avec le formulaire." : "Aucun rapport n'a encore été généré."} />;
   return (
     <Refreshing active={reports.isFetching}>
     <Card padded={false}>

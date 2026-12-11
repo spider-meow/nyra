@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useQuery } from "@tanstack/react-query";
 import { ShareBar } from "../../components/charts";
 import { Section, Table } from "../../components/insights";
@@ -61,7 +62,7 @@ function Alerts(props: { alerts: ServerUsage["alerts"] }) {
   const tone = alerts.some((alert) => alert.severity === "critical") ? "alert" : alerts.length ? "warn" : "ok";
   return (
     <section className={cx("mb-4 rounded-xl border p-5", toneClass[tone])}>
-      <p className="text-lg font-semibold">
+      <p className="text-lg font-medium">
         <span aria-hidden>{tone === "ok" ? "● " : "▲ "}</span>
         {alerts.length ? plural(alerts.length, "alerte", "alertes") : "Tout va bien"}
       </p>
@@ -85,7 +86,7 @@ export function Server() {
   return (
     <>
       <PageHeader title="Serveur" />
-      {usage.isLoading ? <Skeleton className="h-72" /> : null}
+      <Swap loading={usage.isLoading} skeleton={<Skeleton className="h-72" />}>{() => <>
       {!usage.data && usage.error ? <EmptyState title="Impossible de lire le serveur" body={errorMessage(usage.error)} /> : null}
       {usage.data ? <Alerts alerts={usage.data.alerts} /> : null}
       {services.length ? (
@@ -97,6 +98,7 @@ export function Server() {
           <HistorySection />
         </>
       ) : null}
+      </>}</Swap>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { ShareBar } from "../components/charts";
 import { CompareFacts, FALSE_POSITIVE_INFO, Facts, MatchingTable, Section, SectionSkeleton } from "../components/insights";
-import { Bar, PageHeader, Stat, Stats } from "../components/ui";
+import { Bar, Stat, Stats } from "../components/ui";
 import { bytes, duration, formatDateTime, num, percent } from "../lib/format";
 import type { OrgInsights } from "../types";
 
@@ -12,7 +12,6 @@ export function StatisticsSkeleton() {
   const stats = (row: string) => tints.map((tint) => <Stat key={row + tint} value={<Bar width="4rem" />} label={<><Bar /><Bar width="60%" /></>} hint={<><Bar /><Bar width="50%" /></>} />);
   return (
     <div aria-busy="true" aria-hidden>
-      <PageHeader title="Statistiques" />
       <Stats>{stats("a")}</Stats>
       <Stats className="mt-4">{stats("b")}</Stats>
       <SectionSkeleton className="mt-6" title="Historique des lectures" height={185} chart />

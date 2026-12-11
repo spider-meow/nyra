@@ -61,7 +61,7 @@ export function FolderDialog(props: { count: number; folders: CollectionIndex; c
   const row = (item: FolderRow) => (
     <li key={item.id}>
       <Choice chosen={choice === item.id} stop={stop === item.id} depth={searching ? 0 : item.depth} icon count={props.counts[item.id] ?? 0} onPick={() => setChoice(item.id)}>
-        <span className={cx("block break-words", searching || item.depth > 0 ? "font-medium" : "font-semibold")}><Marked text={item.name} query={query} /></span>
+        <span className={cx("block break-words", searching || item.depth > 0 ? "font-medium" : "font-medium")}><Marked text={item.name} query={query} /></span>
         {searching && item.parent ? <span className="block break-words text-[12.5px] text-muted"><Marked text={item.parent} query={query} /></span> : null}
       </Choice>
     </li>

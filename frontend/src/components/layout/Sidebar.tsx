@@ -129,7 +129,7 @@ function Account(props: { orgs: Organization[] | undefined }) {
   const { platformAdmin } = useOrg();
   return (
     <div className="flex items-center gap-2.5 border-t border-line px-2.5 pt-3.5">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-peach text-xs font-semibold text-bark-800" aria-hidden>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-peach text-xs font-medium text-bark-800" aria-hidden>
         {initials(auth.email ?? "")}
       </span>
       <span className="min-w-0 flex-1 leading-tight">

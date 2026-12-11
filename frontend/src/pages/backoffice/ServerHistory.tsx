@@ -1,3 +1,4 @@
+import { Swap } from "../../components/busy";
 import { useState } from "react";
 import { LineHistory, SERIES, type LineMark, type LineSeries } from "../../components/charts";
 import { Section } from "../../components/insights";
@@ -71,26 +72,26 @@ function Charts(props: { history: ServerHistory; range: ServerHistory["range"] }
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Processeur</h3>
+        <h3 className="mb-2 text-sm font-medium">Processeur</h3>
         <LineHistory {...shared} title="Processeur par conteneur" format={cpuText} series={perContainer(history, (c) => c.cpu, cpuText)} marks={marksOf([cpuLimit === null ? null : cpuLimit * 100, "limite du worker"])} />
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Mémoire</h3>
+        <h3 className="mb-2 text-sm font-medium">Mémoire</h3>
         <LineHistory {...shared} title="Mémoire par conteneur" format={bytes} series={perContainer(history, (c) => c.memory, bytes)}
           marks={marksOf([memoryLimit === null ? null : memoryLimit * history.thresholds.worker_memory, `alerte du worker (${percent(history.thresholds.worker_memory)})`], [memoryLimit, "limite du worker"])} />
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Disque de la machine</h3>
+        <h3 className="mb-2 text-sm font-medium">Disque de la machine</h3>
         <LineHistory {...shared} title="Disque utilisé" format={(v) => percent(v)} max={1} marks={marksOf([history.thresholds.disk, `alerte (${percent(history.thresholds.disk)})`])}
           series={[line("disk", "Disque utilisé", SERIES[2], history.host.map((point) => ({ t: point.t, v: point.disk })), (v) => percent(v, 1))]} />
       </div>
       <div>
-        <h3 className="mb-2 text-sm font-semibold">File d'attente</h3>
+        <h3 className="mb-2 text-sm font-medium">File d'attente</h3>
         <LineHistory {...shared} title="Tâches en attente et en cours" format={(v) => num(v)} max={countMax(history.queue)}
           series={[line("queued", "En attente", SERIES[1], history.queue.map((p) => ({ t: p.t, v: p.queued })), (v) => num(v)), line("running", "En cours", SERIES[0], history.queue.map((p) => ({ t: p.t, v: p.running })), (v) => num(v))]} />
       </div>
       <div className="lg:col-span-2">
-        <h3 className="mb-2 text-sm font-semibold">Temps d'attente avant le démarrage d'une tâche</h3>
+        <h3 className="mb-2 text-sm font-medium">Temps d'attente avant le démarrage d'une tâche</h3>
         <LineHistory {...shared} title="Temps d'attente" format={(v) => duration(v)} axisFormat={approxDuration}
           series={[line("wait", "Moyen", SERIES[0], history.queue.map((p) => ({ t: p.t, v: p.wait })), duration), line("wait_max", "Le plus long", SERIES[1], history.queue.map((p) => ({ t: p.t, v: p.wait_max })), duration)]} />
       </div>
@@ -109,9 +110,10 @@ export function HistorySection() {
       info="Un relevé par minute et par conteneur, moyenné par pas de temps. Les lignes pointillées sont les limites et les seuils d'alerte ; une coupure veut dire que le conteneur n'a rien publié."
       aside={<Segmented label="Période" value={range} options={RANGES.map(({ value, label }) => ({ value, label }))} onChange={setRange} />}
     >
-      {history.isLoading ? <Skeleton className="h-72" /> : null}
-      {!history.data && history.error ? <EmptyState title="Impossible de lire l'historique" body={errorMessage(history.error)} /> : null}
-      {history.data ? <Charts history={history.data} range={range} /> : null}
+      <Swap loading={history.isLoading} skeleton={<Skeleton className="h-72" />}>{() => <>
+        {!history.data && history.error ? <EmptyState title="Impossible de lire l'historique" body={errorMessage(history.error)} /> : null}
+        {history.data ? <Charts history={history.data} range={range} /> : null}
+      </>}</Swap>
     </Section>
   );
 }

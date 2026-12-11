@@ -1,4 +1,4 @@
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { SettingsBlock, SettingsRow } from "../../components/SettingsBlock";
 import { fieldClass, SettingsSkeleton, Switch } from "../../components/ui";
 import { errorMessage } from "../../lib/api";
@@ -26,9 +26,10 @@ export function Schedule() {
   const save = useSetSchedule();
   const data = query.data;
 
-  if (query.isLoading) return <SettingsSkeleton groups={[3]} />;
-  if (!data) return <LoadError title="Lectures automatiques indisponibles" error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
+  if (!query.isLoading && !data) return <LoadError title="Lectures automatiques indisponibles" error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   const locked = !admin || save.isPending;
+  return <Swap loading={query.isLoading} skeleton={<SettingsSkeleton groups={[3]} />}>{() => {
+  if (!data) return null;
   return (
     <SettingsBlock title="Lectures automatiques">
       <div className="grid gap-4 p-5" aria-busy={save.isPending}>
@@ -58,4 +59,5 @@ export function Schedule() {
       {data.last_read_at ? <SettingsRow label={`Dernière lecture automatique : ${frenchDay(data.last_read_at)}`} /> : null}
     </SettingsBlock>
   );
+  }}</Swap>;
 }

@@ -9,7 +9,7 @@ export function DecisionPanel(props: { hit: Hit; others: number; related?: numbe
   return (
     <div className="rounded-xl bg-sunk p-3.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold">Est-ce bien ce visuel ?</p>
+        <p className="text-[13px] font-medium">Est-ce bien ce visuel ?</p>
         <DecisionBadge decision={hit.decision} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">

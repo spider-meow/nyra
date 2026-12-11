@@ -1,5 +1,5 @@
 import { SettingsBlock, SettingsRow } from "../../components/SettingsBlock";
-import { Checkbox, FieldLabel, Input, Segmented } from "../../components/ui";
+import { Switch, FieldLabel, Input, Segmented } from "../../components/ui";
 import type { Settings } from "../../types";
 import { numberProps, ResetButton, SaveIndicator, useOverridesForm, type OverridesForm } from "./overrides";
 
@@ -54,13 +54,13 @@ function Advanced(props: { form: OverridesForm }) {
           {field("match.clip_similarity_floor", "Ressemblance « à vérifier »", "minimum, 0 à 1", "0.01")}
         </div>
         <div className="mt-5 grid gap-4">
-          <Checkbox
+          <Switch
             checked={form.boolOf(VERIFY[0])}
             onChange={(value) => form.set(VERIFY[0], String(value))}
             label="Vérifier chaque ressemblance sur les détails de l'image"
             hint="Écarte les autres prises de vue d'un même produit."
           />
-          <Checkbox
+          <Switch
             checked={form.boolOf(TWINS)}
             onChange={(value) => form.set(TWINS, String(value))}
             label="Ne comparer qu'une fois les visuels quasi identiques"
@@ -102,7 +102,7 @@ export function Detection(props: { data: Settings }) {
       </SettingsBlock>
       <SettingsBlock title="Pages redirigées" description="Quand une page qui montrait un visuel renvoie maintenant vers une autre page. Une redirection temporaire, vers l'accueil, vers un autre site, une autre rubrique ou une page de connexion ou de consentement ne conclut rien.">
         <div className="p-5">
-          <Checkbox
+          <Switch
             checked={form.boolOf(REDIRECTS)}
             onChange={(value) => form.set(REDIRECTS, String(value))}
             label="Conclure sur une redirection permanente vers une page de la même rubrique"

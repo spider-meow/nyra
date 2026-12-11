@@ -63,7 +63,7 @@ function BarTooltip(props: { bar: Bar; index: number; count: number; format: (va
       }}
       role="status"
     >
-      <p className="font-semibold text-ink tabular">{bar.value === null ? "Non mesuré" : props.format(bar.value)}</p>
+      <p className="font-medium text-ink tabular">{bar.value === null ? "Non mesuré" : props.format(bar.value)}</p>
       <p className="text-muted">{bar.longLabel ?? bar.label}</p>
       <dl className="mt-1.5 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5">
         {bar.details.map((detail) => (

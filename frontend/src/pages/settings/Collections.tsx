@@ -1,4 +1,4 @@
-import { LoadError } from "../../components/busy";
+import { LoadError, Swap } from "../../components/busy";
 import { useMemo } from "react";
 import { SettingsBlock } from "../../components/SettingsBlock";
 import { Button, cx, SettingsSkeleton } from "../../components/ui";
@@ -71,10 +71,9 @@ export function Collections() {
     );
   }
 
-  if (library.isLoading) return <SettingsSkeleton groups={[3]} />;
-  if (library.error && !library.data) return <LoadError title="Impossible de charger les collections" error={library.error} onRetry={() => void library.refetch()} retrying={library.isFetching} />;
+  if (!library.isLoading && library.error && !library.data) return <LoadError title="Impossible de charger les collections" error={library.error} onRetry={() => void library.refetch()} retrying={library.isFetching} />;
   const top = folders.children.get(null) ?? [];
-  return (
+  return <Swap loading={library.isLoading} skeleton={<SettingsSkeleton groups={[3]} />}>{() => (
     <SettingsBlock
       title="Arborescence de la bibliothèque"
       description="Trois niveaux au plus : un type d'asset, une collection, une collection spécifique. Glissez la poignée ⠿ (ou ses flèches haut et bas au clavier) pour choisir l'ordre à l'intérieur d'un niveau. Les visuels ne sont jamais supprimés avec une collection : ils repassent dans « Non classés »."
@@ -88,5 +87,5 @@ export function Collections() {
         </ul>
       ) : <p className="px-5 py-4 text-sm text-muted">Aucune collection pour l'instant.</p>}
     </SettingsBlock>
-  );
+  )}</Swap>;
 }
