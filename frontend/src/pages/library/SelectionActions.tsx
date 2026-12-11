@@ -9,11 +9,11 @@ import { LABELS_ENABLED } from "../../lib/labels";
 import { useLibraryMutations } from "../../lib/queries";
 import type { LabelInfo, LibraryItem } from "../../types";
 import type { CollectionIndex } from "./collections";
-import { creditHint, dateHint, summarize, whereHint } from "./selectionSummary";
+import { creditHint, summarize } from "./selectionSummary";
 import { FolderDialog } from "./FolderDialog";
 import { ZipDialog } from "./ZipDialog";
 
-type Dialog = "date" | "unlimited" | "tags" | "folder" | "credit" | "labels" | "zip";
+export type Dialog = "date" | "unlimited" | "tags" | "folder" | "credit" | "labels" | "zip";
 
 /** The edits applied to the selected visuals. Each one says how many visuals changed, then ends the selection. */
 function useBulkEdit(names: string[], done: () => void) {
@@ -58,7 +58,7 @@ function Row(props: { icon: IconName; label: string; hint?: string; danger?: boo
 }
 
 /** The menu: a bubble under the header button on a wide screen, a sheet from the bottom on a phone. Arrow keys move, Escape closes. */
-function Menu(props: { items: LibraryItem[]; labelsOn: boolean; removing: boolean; onPick: (dialog: Dialog | "remove") => void; onClose: () => void }) {
+function Menu(props: { items: LibraryItem[]; labelsOn: boolean; onPick: (dialog: Dialog) => void; onClose: () => void }) {
   const list = useRef<HTMLUListElement>(null);
   const { leaving, onAnimationEnd } = usePresence(true);
   const sum = summarize(props.items);
@@ -85,20 +85,14 @@ function Menu(props: { items: LibraryItem[]; labelsOn: boolean; removing: boolea
   return (
     <>
       <div className={cx("fixed inset-0 z-30 bg-black/25 sm:bg-transparent", leaving ? "fade-out" : "fade-in")} inert={leaving} onMouseDown={props.onClose} />
-      <div inert={leaving} onAnimationEnd={onAnimationEnd} className={cx(leaving ? "fade-out" : "fade-in", "fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-line-strong bg-paper pb-6 pt-3 shadow-float sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 sm:rounded-xl sm:pb-0 sm:pt-0")}>
+      <div inert={leaving} onAnimationEnd={onAnimationEnd} className={cx(leaving ? "fade-out" : "fade-in", "fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-line-strong bg-paper pb-6 pt-3 shadow-float sm:absolute sm:inset-x-auto sm:bottom-full sm:right-0 sm:mb-3 sm:w-80 sm:rounded-xl sm:pb-0 sm:pt-0")}>
         <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
         <p className="px-4 pb-1 text-[13px] text-muted sm:hidden">{plural(sum.count, "visuel sélectionné", "visuels sélectionnés")}</p>
-        <ul ref={list} className="grid gap-0.5 p-1.5" role="menu" aria-label="Actions sur la sélection" onKeyDown={onKeyDown}>
-          <Row icon="download" label="Télécharger…" hint="Un fichier ZIP, à la taille choisie" onClick={() => props.onPick("zip")} />
-          <li role="separator" className="my-1 border-t border-line" />
-          <Row icon="calendar" label="Fixer l'échéance…" hint={dateHint(sum.count, sum.withDate)} onClick={() => props.onPick("date")} />
+        <ul ref={list} className="grid gap-0.5 p-1.5" role="menu" aria-label="Autres actions sur la sélection" onKeyDown={onKeyDown}>
           <Row icon="infinity" label="Droits illimités…" hint="Jamais expirés, sans alerte" onClick={() => props.onPick("unlimited")} />
           <Row icon="tag" label="Ajouter ou retirer des tags…" hint={sum.tags ? plural(sum.tags, "tag déjà utilisé", "tags déjà utilisés") : "Aucun tag pour l'instant"} onClick={() => props.onPick("tags")} />
-          <Row icon="folders" label="Classer dans une collection…" hint={whereHint(sum.unclassified, sum.collections)} onClick={() => props.onPick("folder")} />
           <Row icon="user" label="Modifier le crédit…" hint={creditHint(sum.count, sum.withCredit)} onClick={() => props.onPick("credit")} />
           {props.labelsOn ? <Row icon="radar" label="Étiquettes de contenu…" onClick={() => props.onPick("labels")} /> : null}
-          <li role="separator" className="my-1 border-t border-line" />
-          <Row icon="trash" danger disabled={props.removing} label={props.removing ? "Suppression…" : `Supprimer ${plural(sum.count, "visuel", "visuels")}…`} onClick={() => props.onPick("remove")} />
         </ul>
       </div>
     </>
@@ -213,13 +207,13 @@ type Props = {
   labels: LabelInfo[];
   /** The selection is over: after an edit succeeded, or a delete. */
   onDone: () => void;
-  removing: boolean;
-  onRemove: (names: string[]) => Promise<void>;
+  /** The dialog open, kept by the bar: its own buttons open the dialogs too. */
+  dialog: Dialog | null;
+  setDialog: (dialog: Dialog | null) => void;
 };
 
-/** The Actions menu of the selection header and the dialogs it opens. Loaded when the menu is first opened. */
-export function SelectionActions({ open, onClose, items, folders, folderCounts, labels, onDone, removing, onRemove }: Props) {
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+/** The "Plus" menu of the selection bar and every dialog of it. Loaded when the bar first asks for one. */
+export function SelectionActions({ open, onClose, items, folders, folderCounts, labels, onDone, dialog, setDialog }: Props) {
   const names = items.map((item) => item.filename);
   const bulk = useBulkEdit(names, () => {
     setDialog(null);
@@ -227,15 +221,14 @@ export function SelectionActions({ open, onClose, items, folders, folderCounts, 
   });
   const close = () => setDialog(null);
 
-  function pick(choice: Dialog | "remove") {
+  function pick(choice: Dialog) {
     onClose();
-    if (choice === "remove") void onRemove(names);
-    else setDialog(choice);
+    setDialog(choice);
   }
 
   return (
     <>
-      <Present show={open}><Menu items={items} labelsOn={LABELS_ENABLED} removing={removing} onPick={pick} onClose={onClose} /></Present>
+      <Present show={open}><Menu items={items} labelsOn={LABELS_ENABLED} onPick={pick} onClose={onClose} /></Present>
       <Present show={dialog === "date"}><DateDialog items={items} bulk={bulk} onClose={close} /></Present>
       <Present show={dialog === "unlimited"}><UnlimitedDialog items={items} bulk={bulk} onClose={close} /></Present>
       <Present show={dialog === "tags"}><TagsDialog items={items} bulk={bulk} onClose={close} /></Present>

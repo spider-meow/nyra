@@ -12,7 +12,7 @@ import { EditReference } from "./library/EditReference";
 import { ImportCsv } from "./library/ImportCsv";
 import { CollectionTree, FolderBar } from "./library/CollectionTree";
 import { LibraryGrid, RecentCards, ReferenceCardSkeleton } from "./library/Grid";
-import { SelectionHeader, useRemoveReferences } from "./library/Selection";
+import { SelectionBar, useRemoveReferences } from "./library/Selection";
 import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
 import { newest, useLibraryView, type Tab } from "./library/view";
@@ -124,11 +124,7 @@ export function Library() {
 
   return (
     <div className="relative">
-      {admin && selected.size > 0 ? (
-        <SelectionHeader items={pickedItems} visibleCount={view.visible.length} folders={view.folders} folderCounts={view.folderCounts} labels={labels} onSelectAll={() => setPicked(new Set(view.visible.map((item) => item.filename)))} onClear={clear} removing={removing} onRemove={removeNames} />
-      ) : (
-        <PageHeader title="Bibliothèque" actions={<LibraryActions up={up} onImport={() => setImportOpen(true)} />} />
-      )}
+      <PageHeader title="Bibliothèque" actions={<LibraryActions up={up} onImport={() => setImportOpen(true)} />} />
       <UploadNotices up={up} indexing={platformAdmin && Boolean(library.data?.indexing)} folders={view.folders} current={openFolder} />
 
       {library.isLoading || library.error || !items.length ? (
@@ -152,6 +148,10 @@ export function Library() {
           </div>
         </div>
       )}
+
+      {admin ? (
+        <SelectionBar items={pickedItems} visibleCount={view.visible.length} folders={view.folders} folderCounts={view.folderCounts} labels={labels} onSelectAll={() => setPicked(new Set(view.visible.map((item) => item.filename)))} onClear={clear} removing={removing} onRemove={removeNames} />
+      ) : null}
 
       <Present show={editing !== null}>
         <EditReference item={editing} thumbUrl={editing ? thumbs.urls[editing.filename] : undefined} onClose={closeVisual} onDelete={(item) => void removeNames([item.filename])} />
