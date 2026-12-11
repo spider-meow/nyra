@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router";
+import { Swap } from "../components/busy";
 import { PageHeader, Skeleton } from "../components/ui";
 import { useMe, useOrg } from "../lib/org";
 import { useSites } from "../lib/queries";
@@ -37,9 +38,9 @@ function TeamScans() {
       <PageHeader
         title="Sites et lectures"
       />
-      {sites.isLoading ? <RunCardSkeleton /> : <RunCard list={list} selected={selected} />}
+      <Swap loading={sites.isLoading} skeleton={<RunCardSkeleton />}>{() => <RunCard list={list} selected={selected} />}</Swap>
       <SitesCard sites={sites} skipped={skipped} onToggle={toggle} onToggleAll={toggleAll} />
-      <h2 className="mb-3 font-semibold">Historique</h2>
+      <h2 className="mb-3 text-sm font-medium">Historique</h2>
       <ScanHistory />
     </>
   );

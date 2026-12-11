@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Swap } from "../../components/busy";
 import { useConfirm, useToast } from "../../components/feedback";
 import { Icon } from "../../components/icons";
 import { Bar, Button, Card, cx, FieldLabel, Input, Skeleton } from "../../components/ui";
@@ -27,7 +28,7 @@ export function SitesCard(props: {
   return (
     <Card className="mb-6" padded={false} tone="quiet">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
-        <h2 className="font-semibold">Adresses</h2>
+        <h2 className="text-sm font-medium">Adresses</h2>
         <div className="flex items-center gap-4 text-sm">
           {selectable ? (
             <>
@@ -40,17 +41,21 @@ export function SitesCard(props: {
           {admin && !formOpen ? <Button size="sm" onClick={() => setAdding(true)}>Ajouter une adresse</Button> : null}
         </div>
       </div>
-      {sites.isLoading ? (
-        <ul className="divide-y divide-line border-t border-line" aria-busy="true" aria-hidden>
-          {[0, 1].map((key) => (
-            <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-sm">
-              {selectable ? <Skeleton className="h-4 w-4 rounded-sm" /> : null}
-              <div className="min-w-0 flex-1"><p className="font-medium"><Bar width="40%" /></p><p className="text-[13px]"><Bar width="25%" /></p></div>
-              <Skeleton className="h-8 w-24 rounded-lg" />
-            </li>
-          ))}
-        </ul>
-      ) : sites.error ? (
+      <Swap
+        loading={sites.isLoading}
+        skeleton={
+          <ul className="divide-y divide-line border-t border-line" aria-busy="true" aria-hidden>
+            {[0, 1].map((key) => (
+              <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-sm">
+                {selectable ? <Skeleton className="h-4 w-4 rounded-sm" /> : null}
+                <div className="min-w-0 flex-1"><p className="font-medium"><Bar width="40%" /></p><p className="text-[13px]"><Bar width="25%" /></p></div>
+                <Skeleton className="h-8 w-24 rounded-lg" />
+              </li>
+            ))}
+          </ul>
+        }
+      >
+        {() => sites.error ? (
         <p className="border-t border-line px-5 py-4 text-sm text-expired">{errorMessage(sites.error)}</p>
       ) : list.length ? (
         <ul className="divide-y divide-line border-t border-line">
@@ -63,6 +68,7 @@ export function SitesCard(props: {
           {admin ? "Aucune adresse pour l'instant. Ajoutez la première ci-dessous." : "Aucune adresse pour l'instant. Un administrateur doit en ajouter une."}
         </p>
       )}
+      </Swap>
       {formOpen ? <AddSite onDone={list.length ? () => setAdding(false) : undefined} /> : null}
     </Card>
   );
@@ -70,13 +76,13 @@ export function SitesCard(props: {
 
 type SiteState = "reading" | "queued" | "waiting" | "error" | "never" | "ok";
 
-const STATE_PILL: Record<SiteState, { label: string; tone: string }> = {
-  reading: { label: "En cours", tone: "bg-soon-soft text-soon" },
-  queued: { label: "En attente", tone: "bg-unknown-soft text-unknown" },
-  waiting: { label: "En attente", tone: "bg-unknown-soft text-unknown" },
-  error: { label: "Dernière lecture en échec", tone: "bg-expired-soft text-expired" },
-  never: { label: "Jamais lue", tone: "bg-unknown-soft text-unknown" },
-  ok: { label: "Lue", tone: "bg-ok-soft text-ok" },
+const STATE_PILL: Record<SiteState, { label: string; tone: string; dot: string }> = {
+  reading: { label: "En cours", tone: "text-soon", dot: "bg-soon" },
+  queued: { label: "En attente", tone: "text-unknown", dot: "bg-unknown" },
+  waiting: { label: "En attente", tone: "text-unknown", dot: "bg-unknown" },
+  error: { label: "Dernière lecture en échec", tone: "text-expired", dot: "bg-expired" },
+  never: { label: "Jamais lue", tone: "text-unknown", dot: "bg-unknown" },
+  ok: { label: "Lue", tone: "text-ok", dot: "bg-ok" },
 };
 
 /** Where each address stands: being read, waiting, failed last time, never read, or read. */
@@ -229,7 +235,10 @@ function SiteRow(props: { site: Site; state: SiteState; selectable: boolean; sel
           <span className="block">{formatDateTime(site.last_crawled_at)}</span>
         </p>
       ) : null}
-      <span className={cx("rounded-md px-2 py-px text-xs font-medium whitespace-nowrap", STATE_PILL[props.state].tone)}>{STATE_PILL[props.state].label}</span>
+      <span className={cx("inline-flex items-center gap-2 text-[13px] whitespace-nowrap", STATE_PILL[props.state].tone)}>
+        <span className={cx("h-1.5 w-1.5 rounded-full", STATE_PILL[props.state].dot)} aria-hidden />
+        {STATE_PILL[props.state].label}
+      </span>
       {admin && !editing ? <RowMenu busy={remove.isPending} onEdit={() => setEditing(true)} onRemove={() => void del()} /> : null}
     </li>
   );

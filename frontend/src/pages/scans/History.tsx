@@ -1,4 +1,4 @@
-import { LoadError, Refreshing } from "../../components/busy";
+import { LoadError, Refreshing, Swap } from "../../components/busy";
 import { Bar, Card, EmptyState, cx } from "../../components/ui";
 import { formatDateTime, hostOf, plural } from "../../lib/format";
 import { useOrg } from "../../lib/org";
@@ -19,8 +19,13 @@ function siteName(site: { url: string; label: string }): string {
 export function ScanHistory() {
   const { admin } = useOrg();
   const scans = useScans();
-  if (scans.isLoading) {
-    return (
+  if (scans.error && !scans.data) return <LoadError title="Historique indisponible" error={scans.error} onRetry={() => void scans.refetch()} retrying={scans.isFetching} />;
+  return <Swap loading={scans.isLoading} skeleton={<ScanHistorySkeleton />}>{() => <ScanRows scans={scans} admin={admin} />}</Swap>;
+}
+
+/** The first load of the history: the same table, a bar in place of every word. */
+function ScanHistorySkeleton() {
+  return (
       <Card padded={false} className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm" aria-busy="true" aria-hidden>
           <thead>
@@ -42,9 +47,11 @@ export function ScanHistory() {
           </tbody>
         </table>
       </Card>
-    );
-  }
-  if (scans.error && !scans.data) return <LoadError title="Historique indisponible" error={scans.error} onRetry={() => void scans.refetch()} retrying={scans.isFetching} />;
+  );
+}
+
+function ScanRows(props: { scans: ReturnType<typeof useScans>; admin: boolean }) {
+  const { scans, admin } = props;
   if (!scans.data?.scans.length) {
     return <EmptyState title="Aucune lecture pour l'instant" body={admin ? "Ajoutez une adresse puis lancez la lecture." : "Un administrateur doit lancer la première lecture."} />;
   }
