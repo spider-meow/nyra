@@ -65,23 +65,6 @@ export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onE
   );
 }
 
-/** The landing: the newest visuals on a single row (the cards that do not fit the columns of the screen are hidden), then the way to the whole library. */
-export function RecentCards(props: { items: LibraryItem[]; total: number; thumbs: Record<string, string>; labelsOf: (id: string) => ImageLabel[]; onEdit: (item: LibraryItem) => void; onAll: () => void }) {
-  return (
-    <section aria-label="Derniers ajouts">
-      {props.items.length ? <h2 className="mb-3 text-sm font-medium">Derniers ajouts</h2> : null}
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 max-xl:[&>li:nth-child(n+4)]:hidden max-sm:[&>li:nth-child(n+3)]:hidden">
-        {props.items.map((item) => (
-          <ReferenceCard key={item.id} item={item} where="" labels={props.labelsOf(item.id)} thumbUrl={props.thumbs[item.filename]} onEdit={props.onEdit} />
-        ))}
-      </ul>
-      <div className="mt-6 text-center">
-        <Button onClick={props.onAll}>Afficher tous les visuels ({props.total.toLocaleString("fr-FR")})</Button>
-      </div>
-    </section>
-  );
-}
-
 /** The first load of a card: the same box and the same lines, a bar in place of every word. */
 export function ReferenceCardSkeleton() {
   return (
