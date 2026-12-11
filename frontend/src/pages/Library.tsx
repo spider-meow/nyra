@@ -17,7 +17,7 @@ import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
 import { useLibraryView, type Tab } from "./library/view";
 
-const LAYOUT = "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8";
+const LAYOUT = "lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8";
 
 /** The first load, in the shape of the page: the rail, the controls, then the first cards (same columns as `LibraryGrid`). */
 function LibrarySkeleton() {

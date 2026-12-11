@@ -2,7 +2,7 @@ import { useEffect, useRef, type PointerEvent } from "react";
 import { Icon } from "../../components/icons";
 import { LabelChips } from "../../components/Labels";
 import { Bar, Button, FadeImage, Skeleton, StatusBadge, cx } from "../../components/ui";
-import { formatDate, rightsText } from "../../lib/format";
+import { rightsText } from "../../lib/format";
 import { useOrg } from "../../lib/org";
 import type { ImageLabel, LibraryItem } from "../../types";
 import { visualLink } from "./address";
@@ -20,11 +20,9 @@ type Props = {
 
 /** "Select all" box, the visuels (first page of them), "show more" and the empty-result message. */
 export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onEdit }: Props) {
-  const { admin } = useOrg();
   const { visible, shown, tab, filtering } = view;
   // Which collection a card is in matters when the cards come from several: the whole library, or a search.
   const showWhere = view.scope === "all" || Boolean(view.query.trim());
-  const allVisibleSelected = visible.length > 0 && visible.every((item) => selected.has(item.filename));
 
   function toggle(filename: string, on: boolean) {
     const next = new Set(selected);
@@ -35,17 +33,6 @@ export function LibraryGrid({ view, thumbs, labelsOf, selected, setSelected, onE
 
   return (
     <>
-      {admin && visible.length ? (
-        <label className="mb-3 inline-flex items-center gap-2 text-[13px] text-muted">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-ink"
-            checked={allVisibleSelected}
-            onChange={(event) => setSelected(event.target.checked ? new Set(visible.map((item) => item.filename)) : new Set())}
-          />
-          Tout sélectionner
-        </label>
-      ) : null}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
         {visible.slice(0, shown).map((item) => (
           <ReferenceCard key={item.id} item={item} where={showWhere && item.collection_id ? view.folders.path(item.collection_id) : ""} labels={labelsOf(item.id)} thumbUrl={thumbs[item.filename]} checked={selected.has(item.filename)} anySelected={selected.size > 0} onEdit={onEdit} onToggle={toggle} />
@@ -172,16 +159,7 @@ function ReferenceCard({ item, where, labels, thumbUrl, checked = false, anySele
           {where ? <span className="truncate text-[11.5px] text-muted" title={where}>{where}</span> : null}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <StatusBadge status={item.status} label={item.status === "inconnue" ? undefined : rightsText(item.status, item.days_left)} />
-            {item.expiry_date ? <span className="text-[11.5px] text-muted tabular">{formatDate(item.expiry_date)}</span> : null}
           </span>
-          {item.tags.length ? (
-            <span className="flex flex-wrap gap-1">
-              {item.tags.slice(0, 3).map((tag) => (
-                <span key={tag} className="rounded-full bg-side px-2 py-0.5 text-[11px] text-ink-soft">{tag}</span>
-              ))}
-              {item.tags.length > 3 ? <span className="px-1 py-0.5 text-[11px] text-muted">+{item.tags.length - 3}</span> : null}
-            </span>
-          ) : null}
           <LabelChips labels={labels} />
           {!item.indexed ? <span className="text-[11.5px] text-urgent">Indexation en attente</span> : null}
         </span>
