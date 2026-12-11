@@ -9,7 +9,7 @@ import { useCopyLink } from "./copyLink";
 import type { LibraryView } from "./view";
 
 /** One photo per tile, five to a row at the widest layout: the photographs are the page. */
-export const PHOTOS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+export const PHOTOS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5";
 
 type Props = {
   view: LibraryView;

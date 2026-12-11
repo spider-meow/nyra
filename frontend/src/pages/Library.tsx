@@ -2,8 +2,9 @@ import { LoadError } from "../components/busy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Present, useToast } from "../components/feedback";
-import { Button, EmptyState, PageHeader, Skeleton } from "../components/ui";
+import { Bar, Button, EmptyState, PageHeader, Skeleton } from "../components/ui";
 import { useOrg } from "../lib/org";
+import { isBoolean, usePersistedState } from "../lib/storage";
 import { useAssignments, useLabels } from "../lib/labels";
 import { useLibrary, useLibraryThumbs } from "../lib/queries";
 import type { LibraryItem } from "../types";
@@ -12,18 +13,24 @@ import { EditReference } from "./library/EditReference";
 import { ImportCsv } from "./library/ImportCsv";
 import { LibraryGrid, PHOTOS, ReferenceCardSkeleton } from "./library/Grid";
 import { SelectionBar, useRemoveReferences } from "./library/Selection";
+import { CollectionRail, scopeName } from "./library/Collections";
 import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
 import { useLibraryView, type Tab } from "./library/view";
 
-/** The first load, in the shape of the page: the controls, then the first photos (same columns as `LibraryGrid`). */
+const WITH_RAIL = "lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8";
+
+/** The first load, in the shape of the page: the side list, the controls, then the first photos (same columns as `LibraryGrid`). */
 function LibrarySkeleton() {
   return (
-    <div aria-busy="true" aria-hidden>
-      <div className="mb-5 flex flex-wrap gap-2"><Skeleton className="h-9 w-full rounded-lg sm:w-60" /><Skeleton className="h-9 w-full rounded-lg sm:w-64" /><Skeleton className="h-9 w-44 rounded-lg" /></div>
-      <ul className={PHOTOS}>
-        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((key) => <ReferenceCardSkeleton key={key} />)}
-      </ul>
+    <div className={WITH_RAIL} aria-busy="true" aria-hidden>
+      <div className="mb-5 hidden flex-col gap-2.5 px-2.5 lg:flex">{[0, 1, 2, 3, 4, 5].map((key) => <Bar key={key} width={`${85 - key * 7}%`} />)}</div>
+      <div className="min-w-0">
+        <div className="mb-5 flex flex-wrap gap-2"><Skeleton className="h-9 w-full rounded-lg sm:w-60 lg:hidden" /><Skeleton className="h-9 w-full rounded-lg sm:w-64" /><Skeleton className="h-9 w-44 rounded-lg" /></div>
+        <ul className={PHOTOS}>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((key) => <ReferenceCardSkeleton key={key} />)}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -97,6 +104,7 @@ export function Library() {
   const { setPicked, selected, clear } = usePicked(view.visible);
   const thumbs = useLibraryThumbs(view.visible.slice(0, view.shown).map((item) => item.filename));
   const [importOpen, setImportOpen] = useState(false);
+  const [railOpen, setRailOpen] = usePersistedState("library.rail", true, "local", isBoolean);
   const changeTab = (next: Tab) => { view.changeTab(next); clear(); };
   const pickedItems = useMemo(() => items.filter((item) => selected.has(item.filename)), [items, selected]);
   const { removeNames, removing } = useRemoveReferences((names) => {
@@ -114,12 +122,21 @@ export function Library() {
           <LibraryNotice loading={library.isLoading} error={library.error} admin={admin} uploading={up.uploader.uploading} onPick={up.pick} onRetry={() => void library.refetch()} retrying={library.isFetching} />
         </DropZone>
       ) : (
-        <div className="enter">
-          <LibraryToolbar view={view} onTab={changeTab} />
-          {thumbs.failed ? <p role="status" className="mb-3 text-[13px] text-muted">Vignettes indisponibles pour le moment.</p> : null}
-          <DropZone up={up} folders={view.folders} current={openFolder}>
-            <LibraryGrid view={view} thumbs={thumbs.urls} selected={selected} setSelected={setPicked} onEdit={openVisual} />
-          </DropZone>
+        <div className={railOpen ? `enter ${WITH_RAIL}` : "enter"}>
+          {railOpen ? <CollectionRail view={view} onFold={() => setRailOpen(false)} /> : null}
+          <div className="min-w-0">
+            {railOpen ? (
+              <h2 className="mb-3 hidden items-baseline gap-2.5 lg:flex">
+                <span className="block text-[15px] font-medium lowercase first-letter:uppercase">{scopeName(view)}</span>
+                <span className="font-mono text-xs text-muted tabular">{view.visible.length.toLocaleString("fr-FR")} visuels</span>
+              </h2>
+            ) : null}
+            <LibraryToolbar view={view} onTab={changeTab} railOpen={railOpen} onUnfold={() => setRailOpen(true)} />
+            {thumbs.failed ? <p role="status" className="mb-3 text-[13px] text-muted">Vignettes indisponibles pour le moment.</p> : null}
+            <DropZone up={up} folders={view.folders} current={openFolder}>
+              <LibraryGrid view={view} thumbs={thumbs.urls} selected={selected} setSelected={setPicked} onEdit={openVisual} />
+            </DropZone>
+          </div>
         </div>
       )}
 
