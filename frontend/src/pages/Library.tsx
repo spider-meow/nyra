@@ -13,7 +13,7 @@ import { EditReference } from "./library/EditReference";
 import { ImportCsv } from "./library/ImportCsv";
 import { LibraryGrid, PHOTOS, ReferenceCardSkeleton } from "./library/Grid";
 import { SelectionBar, useRemoveReferences } from "./library/Selection";
-import { CollectionRail, scopeName } from "./library/Collections";
+import { CollectionRail, scopeName } from "./library/CollectionRail";
 import { LibraryToolbar } from "./library/Toolbar";
 import { DropZone, LibraryActions, UploadNotices, useUpload } from "./library/Upload";
 import { useLibraryView, type Tab } from "./library/view";

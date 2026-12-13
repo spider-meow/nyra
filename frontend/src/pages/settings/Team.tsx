@@ -10,7 +10,7 @@ import { formatDate } from "../../lib/format";
 import { useOrg } from "../../lib/org";
 import { useMemberMutations, useMembers } from "../../lib/queries";
 import type { Member } from "../../types";
-import { displayName, isLastAdmin, matches, ROLE_HELP, ROLE_LABEL, SEARCH_ABOVE, splitPending } from "./team";
+import { displayName, isLastAdmin, matches, ROLE_HELP, ROLE_LABEL, SEARCH_ABOVE, splitPending } from "./teamRules";
 
 const ROLES: Member["role"][] = ["client", "admin"];
 
