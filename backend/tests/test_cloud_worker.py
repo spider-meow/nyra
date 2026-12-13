@@ -591,8 +591,8 @@ def test_crawl_of_a_brand_without_addresses_fails_with_a_message(worker, cloud_d
 
 
 def test_report_title_skips_a_brand_named_like_its_organization():
-    assert worker_module.report_title({"name": "Rémy Martin"}, {"name": "Rémy Martin"}) == "Rémy Martin"
-    assert worker_module.report_title({"name": "Rémy Martin"}, {"name": "Louis XIII"}) == "Rémy Martin · Louis XIII"
+    assert worker_module.report_title({"name": "Étoile Nord"}, {"name": "Étoile Nord"}) == "Étoile Nord"
+    assert worker_module.report_title({"name": "Étoile Nord"}, {"name": "Gamme Or"}) == "Étoile Nord · Gamme Or"
 
 
 def test_unexpected_failure_is_recorded_and_the_worker_survives(worker, cloud_database_url, cloud_org, cloud_brand,

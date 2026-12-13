@@ -20,7 +20,7 @@ fin septembre 2026, en euros HT, avec 1 $ ≈ 0,86 €.
   - `web` : FastAPI plus l'interface React compilée, léger ;
   - `worker` : Chromium, CLIP sur CPU et les jobs.
 
-## Volumes mesurés sur remymartin.com
+## Volumes mesurés sur etoilenord.example
 
 Mesure faite avec les fonctions du crawler et du matcher de Nyra
 (`extract_images_from_html`, filtre de taille minimale, dédoublonnage par
@@ -74,7 +74,7 @@ première sauvegarde réelle, qui n'a pas encore été jouée.
 
 Nyra est en ligne sur `nyra.axelproject.fr` : un seul Droplet DigitalOcean (4 Go, 2 vCPU, 24 $/mois) fait tourner
 le web, le worker et Caddy ; la base, l'authentification et les fichiers sont sur Supabase. Le coût d'infrastructure
-relevé est d'environ **34 $ par mois**, pour une organisation et deux marques (Rémy Martin, Louis XIII).
+relevé est d'environ **34 $ par mois**, pour une organisation et deux marques (Étoile Nord, Gamme Or).
 
 Mesure du worker pendant un vrai passage (crawl et CLIP, `docker stats`, deux relevés, le pic final n'a pas été
 relevé) : **1,88 Go** pour le worker, environ **2 Go** pour l'ensemble des conteneurs, un cœur presque saturé
@@ -232,7 +232,7 @@ l'expose pas en SQL, il faudrait appeler son API de gestion. À regarder dans le
 
 ## Hypothèses à ajuster
 
-- **Pages par marque : 300** (`crawl.max_pages` par défaut). remymartin.com
+- **Pages par marque : 300** (`crawl.max_pages` par défaut). etoilenord.example
   en déclare 508 dans ses sitemaps. Un site multi-pays plus gros peut
   monter jusqu'au plafond de 2 000 pages : environ 8 000 images, 1,3 Go
   et environ 1 h de crawl. Le total mensuel ne change pas.

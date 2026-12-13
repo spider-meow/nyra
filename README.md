@@ -51,8 +51,8 @@ Apply `supabase/migrations/` to the project first, and create the first
 organization (there is no public sign-up):
 
 ```bash
-nyra cloud-provision-org --name "Rémy Martin" --slug remy-martin --admin-email admin@example.com
-nyra cloud-invite --org remy-martin --email reviewer@example.com --role client
+nyra cloud-provision-org --name "Étoile Nord" --slug etoile-nord --admin-email admin@example.com
+nyra cloud-invite --org etoile-nord --email reviewer@example.com --role client
 ```
 
 In production, `docker compose up -d --build` runs both processes; see

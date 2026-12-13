@@ -1,5 +1,5 @@
 -- Organization slugs are lowercase ascii segments separated by single
--- hyphens: remy-martin, not "Rémy Martin" or remy--martin.
+-- hyphens: etoile-nord, not "Étoile Nord" or etoile--nord.
 -- The application normalizes before insert (nyra.cloud.db.slugify);
 -- this constraint rejects anything that bypasses it.
 

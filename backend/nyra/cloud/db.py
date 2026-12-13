@@ -136,13 +136,13 @@ SLUG_MAX_LENGTH = 63
 
 
 def slugify(value: str) -> str:
-    """Canonical organization slug: `Rémy Martin` and `remy--martin` both become `remy-martin`."""
+    """Canonical organization slug: `Étoile Nord` and `etoile--nord` both become `etoile-nord`."""
     text = unicodedata.normalize("NFKD", value.strip().lower())
     text = text.encode("ascii", "ignore").decode("ascii")
     text = _SLUG_UNSAFE.sub("-", text).strip("-")
     text = text[:SLUG_MAX_LENGTH].strip("-")
     if not text:
-        raise ValueError("Slug is empty after normalization. Use letters or digits, for example remy-martin.")
+        raise ValueError("Slug is empty after normalization. Use letters or digits, for example etoile-nord.")
     return text
 
 

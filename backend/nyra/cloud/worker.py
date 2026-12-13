@@ -1216,7 +1216,7 @@ def resource_problem(exc: BaseException) -> Optional[str]:
 
 
 def report_title(org: Optional[dict], brand: Optional[dict]) -> str:
-    """"Rémy Martin", or "Rémy Martin · Louis XIII" once the brand isn't just the organization."""
+    """"Étoile Nord", or "Étoile Nord · Gamme Or" once the brand isn't just the organization."""
     names = [item["name"] for item in (org, brand) if item]
     if len(names) == 2 and names[0].casefold() == names[1].casefold():
         names = names[:1]

@@ -50,7 +50,7 @@ Creates an organization and its first admin. The admin is invited by
 e-mail if they have no account yet. There is no public sign-up.
 
 ```bash
-nyra cloud-provision-org --name "Rémy Martin" --slug remy-martin --admin-email admin@example.com
+nyra cloud-provision-org --name "Étoile Nord" --slug etoile-nord --admin-email admin@example.com
 ```
 
 ### `cloud-invite`
@@ -59,7 +59,7 @@ Adds someone to an organization (inviting them if needed), or changes
 their role.
 
 ```bash
-nyra cloud-invite --org remy-martin --email reviewer@example.com --role client
+nyra cloud-invite --org etoile-nord --email reviewer@example.com --role client
 ```
 
 `--role admin`: library, crawls, reports, settings. `--role client`:
@@ -84,7 +84,7 @@ activity log), the originals of the library and the reports, and `manifeste.json
 are kept, so a stopped export is finished by running the same command again. Exits 1 when a file is missing.
 
 ```bash
-nyra cloud-export-org remy-martin --out exports/remy-martin [--max-file-mb 200] [--max-total-gb 50] [--operator name]
+nyra cloud-export-org etoile-nord --out exports/etoile-nord [--max-file-mb 200] [--max-total-gb 50] [--operator name]
 ```
 
 ### `cloud-delete-org`
@@ -95,8 +95,8 @@ nothing; refuses while a task is queued or running. Prints a JSON report and lea
 `deleted_organizations`).
 
 ```bash
-nyra cloud-delete-org remy-martin --dry-run
-nyra cloud-delete-org remy-martin
+nyra cloud-delete-org etoile-nord --dry-run
+nyra cloud-delete-org etoile-nord
 ```
 
 ### `cloud-purge-audit`
@@ -111,7 +111,7 @@ non-match). Only pairs the matcher proposed are labeled, so recall is
 relative to those. See `MATCHING.md`.
 
 ```bash
-nyra cloud-calibrate --org remy-martin --out-csv sweep.csv
+nyra cloud-calibrate --org etoile-nord --out-csv sweep.csv
 ```
 
 ## Offline pipeline (SQLite)

@@ -13,7 +13,7 @@ filters on `org_id` in every query (or on a `brand_id` it has checked
 belongs to the organization); Row Level Security policies
 (`..._row_level_security.sql`) guard any other access path.
 
-An organization holds **brands** (Rémy Martin, Louis XIII...). A brand
+An organization holds **brands** (Étoile Nord, Gamme Or...). A brand
 owns its library, its sites (one per market: US, INT, UK, FR) and
 everything derived from them: its references are only compared with
 images crawled on its own sites. Exclusions, reports, the match

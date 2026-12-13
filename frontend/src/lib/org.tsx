@@ -35,7 +35,7 @@ export function useOrganizations(enabled = true) {
   });
 }
 
-/** Interface path of a brand: brandLink(org, "louis-xiii", "library") -> /o/<org>/b/louis-xiii/library */
+/** Interface path of a brand: brandLink(org, "gamme-or", "library") -> /o/<org>/b/gamme-or/library */
 export function brandLink(org: Organization, brandSlug: string, path = ""): string {
   return `/o/${org.slug}/b/${brandSlug}${path ? `/${path}` : ""}`;
 }
