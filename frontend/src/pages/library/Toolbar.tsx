@@ -3,7 +3,7 @@ import { ContentFilter } from "../../components/Labels";
 import { InfoTip } from "../../components/SettingsBlock";
 import { Dropdown } from "../../components/Dropdown";
 import { Icon } from "../../components/icons";
-import { CollectionPicker } from "./Collections";
+import { CollectionPicker } from "./CollectionRail";
 import { Chip, SearchField } from "../../components/ui";
 import { useLabels } from "../../lib/labels";
 import { useOrg } from "../../lib/org";

@@ -1,10 +1,10 @@
-// Checks the rules of the team page (src/pages/settings/team.ts): the order is always the same (administrators first, then by name),
+// Checks the rules of the team page (src/pages/settings/teamRules.ts): the order is always the same (administrators first, then by name),
 // names are read from the address, the search ignores case and accents, and the only administrator is recognised (the server refuses to
 // demote or remove them, the page says so before the click). No test framework: the file is compiled in memory. Run: `npm run check:team`.
 import assert from "node:assert/strict";
 import { loadTs } from "./load-ts.mjs";
 
-const { displayName, orderMembers, matches, isLastAdmin, splitPending, SEARCH_ABOVE } = await loadTs("/src/pages/settings/team.ts");
+const { displayName, orderMembers, matches, isLastAdmin, splitPending, SEARCH_ABOVE } = await loadTs("/src/pages/settings/teamRules.ts");
 
 const who = (email, role = "client", pending = false) => ({ user_id: email, email, role, you: false, pending, invited_at: pending ? "2026-10-29T09:00:00Z" : null });
 
