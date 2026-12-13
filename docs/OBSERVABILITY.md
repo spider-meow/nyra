@@ -162,7 +162,7 @@ addresses are client data and are not meant to leave the browser. Two layers:
   and brands, and the e-mail address of the signed-in account, as the app
   already holds them (the `orgs` and `me` queries), are replaced
   (`[name]`) in every string, whatever the case or the punctuation between
-  words (`Remy Martin`, `remy-martin`). Names shorter than 3 characters are
+  words (`Etoile Nord`, `etoile-nord`). Names shorter than 3 characters are
   ignored. A link or a host that is not this page, Supabase or the font hosts
   becomes `[external]`, so a client site URL does not survive, nor the
   `(host)` that Sentry appends to "Failed to fetch";

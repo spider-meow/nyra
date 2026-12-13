@@ -97,7 +97,7 @@ def ingest_refs(
 
 @app.command("crawl")
 def crawl(
-    site: str = typer.Option(..., "--site", help="Site to crawl, e.g. https://www.remymartin.com"),
+    site: str = typer.Option(..., "--site", help="Site to crawl, e.g. https://www.etoilenord.example"),
     max_pages: Optional[int] = typer.Option(None, "--max-pages", help="Override config.yaml crawl.max_pages."),
     db: Path = DbOption,
     cache_dir: Path = typer.Option(DEFAULT_CACHE_DIR, "--cache-dir", help="Where downloaded images are cached."),
@@ -289,8 +289,8 @@ def _find_or_invite_user(env: dict[str, str], email: str) -> tuple[str, bool]:
 
 @app.command("cloud-provision-org")
 def cloud_provision_org(
-    name: str = typer.Option(..., "--name", help="Organization display name, e.g. 'Rémy Martin'."),
-    slug: str = typer.Option(..., "--slug", help="Normalized to lowercase ascii and hyphens, e.g. 'remy-martin'."),
+    name: str = typer.Option(..., "--name", help="Organization display name, e.g. 'Étoile Nord'."),
+    slug: str = typer.Option(..., "--slug", help="Normalized to lowercase ascii and hyphens, e.g. 'etoile-nord'."),
     admin_email: str = typer.Option(..., "--admin-email", help="First admin. Invited by e-mail if they have no account."),
 ) -> None:
     """Create a client organization (with a first brand of the same name) and its first admin.

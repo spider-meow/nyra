@@ -6,7 +6,7 @@ Audit du 29 septembre 2026, fait à partir de la lecture de la doc et du code
 À traiter du frontend) et de l'exécution de la suite de tests backend.
 
 **Non vérifié :** le produit n'a pas été essayé de bout en bout avec de
-vraies données (la bibliothèque de Rémy Martin est vide en local), `.env`
+vraies données (la bibliothèque de Étoile Nord est vide en local), `.env`
 n'a pas été lu, le workflow CI n'a pas été relu, les tests cloud n'ont pas
 tourné (pas de base de test). Tout ce qui touche à la performance réelle
 est donc une lecture de la doc, pas une mesure.
@@ -154,7 +154,7 @@ Classé par valeur pour une présentation à un manager, puis effort.
 
 ### Avant la démo (quelques heures à 1 jour)
 
-1. **Mettre de vraies données.** Importer la bibliothèque Rémy Martin
+1. **Mettre de vraies données.** Importer la bibliothèque Étoile Nord
    (`refs.csv` + images), lancer une vraie lecture complète, prendre 20 à
    30 décisions dans « À traiter ». Effet : de vrais chiffres dans
    Statistiques (temps, volumes, faux positifs), un rapport réel à

@@ -16,7 +16,7 @@ cd frontend && npm run dev     # interface en mode dev : http://localhost:5173 (
 
 | Action | Commande |
 |---|---|
-| Créer une organisation + son premier admin | `nyra cloud-provision-org --name "Rémy Martin" --slug remy-martin --admin-email admin@example.com` |
+| Créer une organisation + son premier admin | `nyra cloud-provision-org --name "Étoile Nord" --slug etoile-nord --admin-email admin@example.com` |
 
 - Crée aussi une première marque du même nom.
 - L'admin reçoit une invitation par e-mail s'il n'a pas de compte (pas d'inscription publique).
@@ -28,7 +28,7 @@ Dans l'interface (Réglages > Équipe, administrateur) : lister, inviter, change
 
 | Action | Commande |
 |---|---|
-| Ajouter quelqu'un (invitation si pas de compte) | `nyra cloud-invite --org remy-martin --email a@b.com --role client` |
+| Ajouter quelqu'un (invitation si pas de compte) | `nyra cloud-invite --org etoile-nord --email a@b.com --role client` |
 | Changer un rôle (client ↔ admin) | même commande avec le nouveau `--role` (met à jour si déjà membre) |
 
 Rôles : `admin` = bibliothèque, crawls, rapports, réglages. `client` = lecture et décisions.
@@ -65,9 +65,9 @@ complètes, garde-fous et sauvegardes : `DEPLOYMENT.md`, section « Client data 
 | Action | Commande |
 |---|---|
 | Voir qui a fait quoi | Réglages > Journal d'activité (admin de l'organisation) ; back office > Organisations > Journal d'activité |
-| Exporter les données d'un client | `nyra cloud-export-org remy-martin --out /exports/remy-martin-2026-10-20` |
-| Voir ce qu'une suppression effacerait | `nyra cloud-delete-org remy-martin --dry-run` |
-| Supprimer une organisation pour de bon | `nyra cloud-delete-org remy-martin` (demande de retaper le nom exact) |
+| Exporter les données d'un client | `nyra cloud-export-org etoile-nord --out /exports/etoile-nord-2026-10-20` |
+| Voir ce qu'une suppression effacerait | `nyra cloud-delete-org etoile-nord --dry-run` |
+| Supprimer une organisation pour de bon | `nyra cloud-delete-org etoile-nord` (demande de retaper le nom exact) |
 | Purger le journal de plus de 12 mois | `nyra cloud-purge-audit` (le worker le fait chaque jour) |
 
 - L'export écrit des CSV lisibles, les originaux de la bibliothèque, les rapports et `manifeste.json`. Il s'arrête
@@ -93,7 +93,7 @@ Retirer un membre d'une organisation (`role` = `admin` ou `client` uniquement, p
 
 ```sql
 delete from public.memberships
-where org_id = (select id from public.organizations where slug = 'remy-martin')
+where org_id = (select id from public.organizations where slug = 'etoile-nord')
   and user_id = (select id from auth.users where lower(email) = lower('a@b.com'));
 ```
 
@@ -102,7 +102,7 @@ Désactiver complètement un compte : Supabase, Authentication > Users.
 ## Calibrage
 
 ```bash
-nyra cloud-calibrate --org remy-martin --out-csv sweep.csv
+nyra cloud-calibrate --org etoile-nord --out-csv sweep.csv
 ```
 
 ## Pipeline hors ligne (SQLite)

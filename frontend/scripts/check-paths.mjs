@@ -26,20 +26,20 @@ assert.equal(legacyTarget("/interne/platform-admins"), "/back-office/platform-ad
 
 // --- every page of a brand, and /m/ -> /b/ -------------------------------------------------------------------
 for (const [old, now] of Object.entries(LEGACY_PAGES)) {
-  assert.equal(legacyTarget(`/o/remy-martin/m/louis-xiii/${old}`), `/o/remy-martin/b/louis-xiii/${now}`);
-  assert.equal(legacyTarget(`/o/remy-martin/${old}`), `/o/remy-martin/${now}`); // from before brands
+  assert.equal(legacyTarget(`/o/etoile-nord/m/gamme-or/${old}`), `/o/etoile-nord/b/gamme-or/${now}`);
+  assert.equal(legacyTarget(`/o/etoile-nord/${old}`), `/o/etoile-nord/${now}`); // from before brands
 }
-assert.equal(legacyTarget("/o/remy-martin/m/louis-xiii"), "/o/remy-martin/b/louis-xiii");
-assert.equal(legacyTarget("/o/remy-martin/m/louis-xiii/"), "/o/remy-martin/b/louis-xiii");
-assert.equal(legacyTarget("/o/remy-martin/m"), "/o/remy-martin");
+assert.equal(legacyTarget("/o/etoile-nord/m/gamme-or"), "/o/etoile-nord/b/gamme-or");
+assert.equal(legacyTarget("/o/etoile-nord/m/gamme-or/"), "/o/etoile-nord/b/gamme-or");
+assert.equal(legacyTarget("/o/etoile-nord/m"), "/o/etoile-nord");
 assert.equal(legacyTarget("/o/m/m/b/reglages"), "/o/m/b/b/settings"); // an organization or a brand named like a path word
-assert.equal(legacyTarget("/o/remy-martin/m/louis-xiii/page-inconnue"), "/o/remy-martin/b/louis-xiii/page-inconnue"); // its own "page not found" then
+assert.equal(legacyTarget("/o/etoile-nord/m/gamme-or/page-inconnue"), "/o/etoile-nord/b/gamme-or/page-inconnue"); // its own "page not found" then
 
 // --- a page renamed after the move to English keeps its address as a redirect, query and fragment kept -------------------
-assert.equal(legacyTarget("/o/remy-martin/b/louis-xiii/site-images"), "/o/remy-martin/b/louis-xiii/online-images");
-assert.equal(legacyTarget("/o/remy-martin/b/louis-xiii/site-images", "?view=logos", "#x"), "/o/remy-martin/b/louis-xiii/online-images?view=logos#x");
-assert.equal(legacyTarget("/o/remy-martin/m/louis-xiii/images-du-site"), "/o/remy-martin/b/louis-xiii/online-images");
-assert.equal(legacyTarget("/o/remy-martin/b/louis-xiii/online-images"), null);
+assert.equal(legacyTarget("/o/etoile-nord/b/gamme-or/site-images"), "/o/etoile-nord/b/gamme-or/online-images");
+assert.equal(legacyTarget("/o/etoile-nord/b/gamme-or/site-images", "?view=logos", "#x"), "/o/etoile-nord/b/gamme-or/online-images?view=logos#x");
+assert.equal(legacyTarget("/o/etoile-nord/m/gamme-or/images-du-site"), "/o/etoile-nord/b/gamme-or/online-images");
+assert.equal(legacyTarget("/o/etoile-nord/b/gamme-or/online-images"), null);
 
 // --- query: names renamed, values and order kept, repeated parameters kept ------------------------------------
 assert.equal(
@@ -57,8 +57,8 @@ assert.equal(legacySearch(""), "");
 assert.equal(legacySearch("?window=30&q=a+b"), "?window=30&q=a+b"); // new names pass through untouched
 
 // --- new addresses, and anything else, are left alone ---------------------------------------------------------
-for (const path of ["/", "/login", "/set-password", "/back-office", "/back-office/billing", "/o/remy-martin",
-  "/o/remy-martin/b/louis-xiii", "/o/remy-martin/b/louis-xiii/library", "/o/remy-martin/autre", "/o", "/nimporte-quoi"]) {
+for (const path of ["/", "/login", "/set-password", "/back-office", "/back-office/billing", "/o/etoile-nord",
+  "/o/etoile-nord/b/gamme-or", "/o/etoile-nord/b/gamme-or/library", "/o/etoile-nord/autre", "/o", "/nimporte-quoi"]) {
   assert.equal(legacyTarget(path), null, path);
 }
 assert.equal(currentPage("bibliotheque"), "library");

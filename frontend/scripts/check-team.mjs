@@ -9,7 +9,7 @@ const { displayName, orderMembers, matches, isLastAdmin, splitPending, SEARCH_AB
 const who = (email, role = "client", pending = false) => ({ user_id: email, email, role, you: false, pending, invited_at: pending ? "2026-10-29T09:00:00Z" : null });
 
 // Names come from the address.
-assert.equal(displayName("adrien.duchemin@maison.fr"), "Adrien Duchemin");
+assert.equal(displayName("jean.dupont@maison.fr"), "Jean Dupont");
 assert.equal(displayName("inès_roux-martin@x.fr"), "Inès Roux Martin");
 assert.equal(displayName("contact@x.fr"), "Contact");
 assert.equal(displayName("...@x.fr"), "...@x.fr", "an address with no word is shown as it is");

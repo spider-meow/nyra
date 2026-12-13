@@ -198,7 +198,7 @@ reference against every stored site image to find its copies and crops; see `MAT
 ## Organizations and brands
 
 An organization is a client; it holds brands. A brand owns a library and
-one or more sites (typically one per market: louis-xiii.com/us, /fr...),
+one or more sites (typically one per market: gamme-or.example/us, /fr...),
 and its references are only ever compared with images read on its own
 sites. Exclusions and reports are per brand (the job queue runs one job per organization); settings and
 memberships per organization. Product routes live under

@@ -1,7 +1,7 @@
 import type { Brand } from "../types";
 import { cx } from "./ui";
 
-/** Two letters from a name or an e-mail: "Louis XIII" gives LX, "adrien.duchemin@…" gives AD. */
+/** Two letters from a name or an e-mail: "Gamme Or" gives GO, "jean.dupont@…" gives JD. */
 export function initials(text: string): string {
   const words = text.split("@")[0].split(/[\s._-]+/).filter(Boolean);
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();

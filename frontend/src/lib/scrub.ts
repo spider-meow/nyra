@@ -61,7 +61,7 @@ function apiPath(path: string): string {
 // The one piece of shared state: the last pattern built, and the names it was built from (one entry: it cannot grow).
 let nameCache: { key: string; pattern: RegExp | null } = { key: "", pattern: null };
 
-/** The known names of this client as one case-insensitive pattern; words may be separated by any punctuation (`Remy Martin`, `remy-martin`, `remy_martin`). */
+/** The known names of this client as one case-insensitive pattern; words may be separated by any punctuation (`Etoile Nord`, `etoile-nord`, `etoile_nord`). */
 function namesPattern(list: string[]): RegExp | null {
   const key = list.join("\n");
   if (key !== nameCache.key) {

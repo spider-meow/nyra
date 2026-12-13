@@ -21,7 +21,7 @@ from nyra.crawl import (
     same_site,
 )
 
-BASE_URL = "https://www.remymartin.com/en-us/collection"
+BASE_URL = "https://www.etoilenord.example/en-us/collection"
 
 
 def test_normalize_url_strips_fragment():
@@ -29,8 +29,8 @@ def test_normalize_url_strips_fragment():
 
 
 def test_same_site():
-    assert same_site("https://www.remymartin.com/foo", "www.remymartin.com")
-    assert not same_site("https://other.com/foo", "www.remymartin.com")
+    assert same_site("https://www.etoilenord.example/foo", "www.etoilenord.example")
+    assert not same_site("https://other.com/foo", "www.etoilenord.example")
 
 
 def test_parse_srcset_picks_widest():
@@ -38,7 +38,7 @@ def test_parse_srcset_picks_widest():
     candidates = parse_srcset(srcset)
     assert len(candidates) == 3
     best = pick_largest_srcset_candidate(srcset, BASE_URL)
-    assert best == "https://www.remymartin.com/en-us/img-1280.jpg"
+    assert best == "https://www.etoilenord.example/en-us/img-1280.jpg"
 
 
 def test_parse_srcset_density_descriptor():
@@ -50,7 +50,7 @@ def test_parse_srcset_density_descriptor():
 def test_extract_images_img_src():
     html = '<html><body><img src="/media/bottle.jpg" width="800"></body></html>'
     urls = extract_images_from_html(html, BASE_URL)
-    assert "https://www.remymartin.com/media/bottle.jpg" in urls
+    assert "https://www.etoilenord.example/media/bottle.jpg" in urls
 
 
 def test_extract_images_img_srcset_over_src():
@@ -59,51 +59,51 @@ def test_extract_images_img_srcset_over_src():
         'srcset="/media/small.jpg 320w, /media/large.jpg 1600w">'
     )
     urls = extract_images_from_html(html, BASE_URL)
-    assert "https://www.remymartin.com/media/large.jpg" in urls
-    assert "https://www.remymartin.com/media/small.jpg" not in urls
+    assert "https://www.etoilenord.example/media/large.jpg" in urls
+    assert "https://www.etoilenord.example/media/small.jpg" not in urls
 
 
 def test_extract_images_data_src_lazy_load():
     html = '<img data-src="/media/lazy.jpg" class="lazyload">'
     urls = extract_images_from_html(html, BASE_URL)
-    assert "https://www.remymartin.com/media/lazy.jpg" in urls
+    assert "https://www.etoilenord.example/media/lazy.jpg" in urls
 
 
 def test_extract_images_picture_source():
     html = """
     <picture>
-      <source srcset="/media/cognac-800.webp 800w, /media/cognac-1600.webp 1600w" type="image/webp">
-      <img src="/media/cognac-800.jpg">
+      <source srcset="/media/flacon-800.webp 800w, /media/flacon-1600.webp 1600w" type="image/webp">
+      <img src="/media/flacon-800.jpg">
     </picture>
     """
     urls = extract_images_from_html(html, BASE_URL)
-    assert "https://www.remymartin.com/media/cognac-1600.webp" in urls
+    assert "https://www.etoilenord.example/media/flacon-1600.webp" in urls
 
 
 def test_extract_images_og_and_twitter_meta():
     html = """
     <head>
       <meta property="og:image" content="/social/share.jpg">
-      <meta name="twitter:image" content="https://cdn.remymartin.com/twitter.jpg">
+      <meta name="twitter:image" content="https://cdn.etoilenord.example/twitter.jpg">
     </head>
     """
     urls = extract_images_from_html(html, BASE_URL)
-    assert "https://www.remymartin.com/social/share.jpg" in urls
-    assert "https://cdn.remymartin.com/twitter.jpg" in urls
+    assert "https://www.etoilenord.example/social/share.jpg" in urls
+    assert "https://cdn.etoilenord.example/twitter.jpg" in urls
 
 
 def test_extract_internal_links_filters_external_and_anchors():
     html = """
     <a href="/en-us/products">Products</a>
-    <a href="https://www.remymartin.com/en-us/heritage">Heritage</a>
-    <a href="https://facebook.com/remymartin">Facebook</a>
+    <a href="https://www.etoilenord.example/en-us/heritage">Heritage</a>
+    <a href="https://facebook.com/etoilenord">Facebook</a>
     <a href="#top">Top</a>
-    <a href="mailto:hello@remymartin.com">Mail</a>
+    <a href="mailto:hello@etoilenord.example">Mail</a>
     <a href="javascript:void(0)">JS</a>
     """
-    links = extract_internal_links(html, BASE_URL, "www.remymartin.com")
-    assert "https://www.remymartin.com/en-us/products" in links
-    assert "https://www.remymartin.com/en-us/heritage" in links
+    links = extract_internal_links(html, BASE_URL, "www.etoilenord.example")
+    assert "https://www.etoilenord.example/en-us/products" in links
+    assert "https://www.etoilenord.example/en-us/heritage" in links
     assert not any("facebook" in link for link in links)
     assert not any(link.startswith("mailto:") for link in links)
     assert not any(link.startswith("javascript:") for link in links)
@@ -171,16 +171,16 @@ def test_normalize_url_drops_tracking_parameters_and_lowercases_host():
 
 
 def test_same_site_ignores_www():
-    assert same_site("https://remymartin.com/foo", "www.remymartin.com")
-    assert same_site("https://www.remymartin.com/foo", "remymartin.com")
-    assert not same_site("https://shop.remymartin.com/foo", "www.remymartin.com")
+    assert same_site("https://etoilenord.example/foo", "www.etoilenord.example")
+    assert same_site("https://www.etoilenord.example/foo", "etoilenord.example")
+    assert not same_site("https://shop.etoilenord.example/foo", "www.etoilenord.example")
 
 
 def test_extract_images_skips_data_uris():
     html = '<img src="data:image/png;base64,AAAA">'
     assert extract_images_from_html(html, BASE_URL) == set()
     html = '<img src="data:image/png;base64,AAAA"><img data-src="/real.jpg">'
-    assert extract_images_from_html(html, BASE_URL) == {"https://www.remymartin.com/real.jpg"}
+    assert extract_images_from_html(html, BASE_URL) == {"https://www.etoilenord.example/real.jpg"}
 
 
 def test_netguard_refuses_private_and_local_addresses(monkeypatch):
@@ -285,13 +285,13 @@ def test_a_page_that_is_only_a_consent_notice_is_a_consent_wall():
 
 
 def test_an_address_with_a_path_only_takes_the_pages_under_that_path():
-    site = "https://Remymartin.com/en-us/"
-    for url in ("https://www.remymartin.com/en-us/", "https://remymartin.com/en-us", "https://remymartin.com:443/en-us/a/b",
-                "https://remymartin.com/en-us?x=1", "https://remymartin.com//en-us//vins/"):
+    site = "https://etoilenord.example/en-us/"
+    for url in ("https://www.etoilenord.example/en-us/", "https://etoilenord.example/en-us", "https://etoilenord.example:443/en-us/a/b",
+                "https://etoilenord.example/en-us?x=1", "https://etoilenord.example//en-us//vins/"):
         assert same_site(url, site), url
-    for url in ("https://remymartin.com/en-usa/", "https://remymartin.com/fr/", "https://remymartin.com/", "https://other.com/en-us/"):
+    for url in ("https://etoilenord.example/en-usa/", "https://etoilenord.example/fr/", "https://etoilenord.example/", "https://other.com/en-us/"):
         assert not same_site(url, site), url
-    assert same_site("https://remymartin.com/fr/", "https://remymartin.com") and same_site("https://remymartin.com/fr/", "https://remymartin.com/")
+    assert same_site("https://etoilenord.example/fr/", "https://etoilenord.example") and same_site("https://etoilenord.example/fr/", "https://etoilenord.example/")
 
 
 def test_the_sitemap_the_links_and_the_page_check_stay_under_the_path(monkeypatch):

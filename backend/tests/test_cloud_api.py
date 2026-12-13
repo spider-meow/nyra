@@ -243,21 +243,21 @@ def test_brands_are_created_and_deleted_by_platform_admins_and_renamed_by_org_ad
         org_admin_id = uuid.uuid4()
         conn.execute("INSERT INTO auth.users (id, email) VALUES (%s, %s)", (org_admin_id, f"{org_admin_id}@x.com"))
         cloud_db.add_membership(conn, user_id=org_admin_id, org_id=org_id, role="admin")
-    assert client.post(url, headers=_headers(client_id), json={"name": "Louis XIII"}).status_code == 403
-    assert client.post(url, headers=_headers(org_admin_id), json={"name": "Louis XIII"}).status_code == 403  # not a platform admin
+    assert client.post(url, headers=_headers(client_id), json={"name": "Gamme Or"}).status_code == 403
+    assert client.post(url, headers=_headers(org_admin_id), json={"name": "Gamme Or"}).status_code == 403  # not a platform admin
     assert client.post(f"/api/orgs/{uuid.uuid4()}/brands", headers=_headers(admin_id), json={"name": "X"}).status_code == 404
-    brand = client.post(url, headers=_headers(admin_id), json={"name": "Louis XIII"}).json()["brand"]
-    assert brand["slug"] == "louis-xiii"
+    brand = client.post(url, headers=_headers(admin_id), json={"name": "Gamme Or"}).json()["brand"]
+    assert brand["slug"] == "gamme-or"
     with cloud_db.connect(cloud_database_url) as conn:
         assert conn.execute("SELECT created_by FROM brands WHERE id = %s", (brand["id"],)).fetchone()["created_by"] == admin_id
     assert client.delete(f"{url}/{brand['id']}", headers=_headers(org_admin_id)).status_code == 403
     assert client.delete(f"{url}/{brand['id']}", headers=_headers(admin_id)).status_code == 200
-    brand = client.post(url, headers=_headers(admin_id), json={"name": "Louis XIII"}).json()["brand"]
-    assert client.post(url, headers=_headers(admin_id), json={"name": "Louis  XIII"}).status_code == 409
-    renamed = client.put(f"{url}/{brand['id']}", headers=_headers(admin_id), json={"name": "Louis XIII Cognac"}).json()
-    assert renamed["brand"] == {"id": brand["id"], "name": "Louis XIII Cognac", "slug": "louis-xiii-cognac", "logo": None}
+    brand = client.post(url, headers=_headers(admin_id), json={"name": "Gamme Or"}).json()["brand"]
+    assert client.post(url, headers=_headers(admin_id), json={"name": "Gamme  OR"}).status_code == 409
+    renamed = client.put(f"{url}/{brand['id']}", headers=_headers(admin_id), json={"name": "Gamme Or Prestige"}).json()
+    assert renamed["brand"] == {"id": brand["id"], "name": "Gamme Or Prestige", "slug": "gamme-or-prestige", "logo": None}
     names = [b["name"] for b in client.get("/api/orgs", headers=_headers(client_id)).json()["organizations"][0]["brands"]]
-    assert names == ["Louis XIII Cognac", "Test Org"]
+    assert names == ["Gamme Or Prestige", "Test Org"]
 
 
 def test_team_is_listed_for_members_and_managed_by_admins_who_cannot_leave_the_org_without_an_admin(
@@ -290,15 +290,15 @@ def test_addresses_belong_to_one_brand_and_are_checked(client, org_with_users, m
     from nyra import netguard
 
     monkeypatch.setattr(netguard, "check_url", lambda url: None)
-    body = {"url": "https://www.Louis-XIII.com/fr?utm_source=x", "label": "FR"}
+    body = {"url": "https://www.gamme-or.example/fr?utm_source=x", "label": "FR"}
     assert client.post(f"{base}/sites", headers=_headers(client_id), json=body).status_code == 403
     added = client.post(f"{base}/sites", headers=_headers(admin_id), json=body).json()
     site = added["site"]
     assert added["warning"] is None
-    inner = client.post(f"{base}/sites", headers=_headers(admin_id), json={"url": "https://www.louis-xiii.com/fr/vins"}).json()
-    assert "https://www.louis-xiii.com/fr contient déjà cette adresse" in inner["warning"]
+    inner = client.post(f"{base}/sites", headers=_headers(admin_id), json={"url": "https://www.gamme-or.example/fr/vins"}).json()
+    assert "https://www.gamme-or.example/fr contient déjà cette adresse" in inner["warning"]
     assert client.delete(f"{base}/sites/{inner['site']['id']}", headers=_headers(admin_id)).status_code == 200
-    assert site["url"] == "https://www.louis-xiii.com/fr" and site["label"] == "FR" and site["images"] == 0
+    assert site["url"] == "https://www.gamme-or.example/fr" and site["label"] == "FR" and site["images"] == 0
     assert client.post(f"{base}/sites", headers=_headers(admin_id), json={"url": "ftp://x"}).status_code == 400
 
     other = client.post(f"/api/orgs/{org_id}/brands", headers=_headers(admin_id), json={"name": "Autre"}).json()["brand"]
@@ -307,15 +307,15 @@ def test_addresses_belong_to_one_brand_and_are_checked(client, org_with_users, m
 
     assert client.put(f"{base}/sites/{site['id']}", headers=_headers(admin_id), json={"label": "France"}).status_code == 200
     listed = client.get(f"{base}/sites", headers=_headers(client_id)).json()["sites"]
-    assert [(s["url"], s["label"]) for s in listed] == [("https://www.louis-xiii.com/fr", "France")]
+    assert [(s["url"], s["label"]) for s in listed] == [("https://www.gamme-or.example/fr", "France")]
 
     edit = f"{base}/sites/{site['id']}"
-    assert client.put(edit, headers=_headers(client_id), json={"url": "https://www.louis-xiii.com/fr-fr", "label": "FR"}).status_code == 403
+    assert client.put(edit, headers=_headers(client_id), json={"url": "https://www.gamme-or.example/fr-fr", "label": "FR"}).status_code == 403
     assert client.put(edit, headers=_headers(admin_id), json={"url": "ftp://x"}).status_code == 400
-    moved = client.put(edit, headers=_headers(admin_id), json={"url": "https://www.Louis-XIII.com/fr-fr?utm_source=x", "label": "FR"})
+    moved = client.put(edit, headers=_headers(admin_id), json={"url": "https://www.gamme-or.example/fr-fr?utm_source=x", "label": "FR"})
     assert moved.status_code == 200 and moved.json()["warning"] is None
     listed = client.get(f"{base}/sites", headers=_headers(client_id)).json()["sites"]
-    assert [(s["id"], s["url"], s["label"]) for s in listed] == [(site["id"], "https://www.louis-xiii.com/fr-fr", "FR")]
+    assert [(s["id"], s["url"], s["label"]) for s in listed] == [(site["id"], "https://www.gamme-or.example/fr-fr", "FR")]
     in_other = client.post(f"/api/orgs/{org_id}/brands/{other['id']}/sites", headers=_headers(admin_id), json={"url": "https://autre.example.com"})
     assert client.put(edit, headers=_headers(admin_id), json={"url": "https://autre.example.com", "label": ""}).status_code == 409
     assert client.delete(f"/api/orgs/{org_id}/brands/{other['id']}/sites/{in_other.json()['site']['id']}", headers=_headers(admin_id)).status_code == 200
@@ -334,7 +334,7 @@ def test_deleting_a_brand_removes_only_what_belongs_to_it(client, org_with_users
                                                           fake_storage_client):
     org_id, base, admin_id, client_id, _ = org_with_users
     brands = f"/api/orgs/{org_id}/brands"
-    other = client.post(brands, headers=_headers(admin_id), json={"name": "Louis XIII"}).json()["brand"]
+    other = client.post(brands, headers=_headers(admin_id), json={"name": "Gamme Or"}).json()["brand"]
     other_base = f"{brands}/{other['id']}"
     for prefix in (base, other_base):
         client.post(f"{prefix}/library/upload", headers=_headers(admin_id),

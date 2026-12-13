@@ -202,7 +202,7 @@ get labels:
   non-match.
 
   ```bash
-  nyra cloud-calibrate --org remy-martin --out-csv sweep.csv
+  nyra cloud-calibrate --org etoile-nord --out-csv sweep.csv
   ```
 
   These labels only cover pairs the matcher proposed, so they measure
@@ -416,7 +416,7 @@ false negatives (which measure falls short). Try other values on those same case
 
 ### What the team's answers said, and what was changed (AXE-679, 8 November 2026)
 
-*The answers read:* one brand (Louis XIII), 68 answers, 1 without a measure, so **67 images judged: 61 missed packshots (false negatives) and 6 false positives, nobody
+*The answers read:* one brand (Gamme Or), 68 answers, 1 without a measure, so **67 images judged: 61 missed packshots (false negatives) and 6 false positives, nobody
 said "right" about a detected image**. So precision (0 of 6) and recall (0 of 61) printed by the report are 0 by construction: they say nothing about the detector, only list the cases it got
 wrong, chosen by the person who tags. (The issue counted 70 answers, 15 and 55, on 1 November; the report counts one answer per file, the latest: not looked into further.)
 
@@ -428,9 +428,9 @@ a spear, a fan display. **The product measure is what misses them**: 56 of 61 pa
 (0.96, 0.99) and two dark scenes (a decanter on a backdrop of wood rings, 0.99 and border 0.93; a bottle, glasses and a coffret on black, 1.00 and 0.96). **Both measures let them through**: the
 border is one flat colour (paper, black) and CLIP says product.
 
-*Tried on the same 67 images, and on the whole brand (3,809 rows, 1,780 files) and on a second brand (Remy Martin, 3,339 rows, 1,402 files, no answers):*
+*Tried on the same 67 images, and on the whole brand (3,809 rows, 1,780 files) and on a second brand (Etoile Nord, 3,339 rows, 1,402 files, no answers):*
 
-| Rule | Missed packshots found (of 61) | False positives still detected (of 6) | Louis XIII files detected | Remy Martin files detected |
+| Rule | Missed packshots found (of 61) | False positives still detected (of 6) | Gamme Or files detected | Etoile Nord files detected |
 |---|---|---|---|---|
 | In force before (5 descriptions, 0.9 / 0.9) | 0 | 6 | 884 | 159 |
 | **+ 5 descriptions of a gift box, glasses, a case (adopted)** | **46** | 6 | **945** | **163** (none lost) |
@@ -439,7 +439,7 @@ border is one flat colour (paper, black) and CLIP says product.
 | border threshold 0.95 | 43 | 5 | 886 | not measured |
 | border threshold 0.97 | 40 | 4 | 849 | not measured |
 
-*Decision.* **The five descriptions are adopted, no threshold moves.** They give back 46 of the 61 images the team named, and add 15 other files on that brand and 4 on Remy Martin; the 19 were
+*Decision.* **The five descriptions are adopted, no threshold moves.** They give back 46 of the 61 images the team named, and add 15 other files on that brand and 4 on Etoile Nord; the 19 were
 looked at by the author of the change, and all are products on a plain background (boxes, a case, a cabinet, glasses, a pair of leather tags). **The sketch and artwork descriptions are not adopted**: they remove one false
 positive, one image, which is not enough to change a rule. **The thresholds stay**: raising the border one to remove the two dark scenes costs 6 real packshots for 2 false positives (0.97: 40 found instead of 46; 4 false positives still);
 lowering it to 0.85 finds 4 more of the 61 but adds 16 files nobody looked at, and does nothing for the false positives. **What is left** is 15 missed packshots (product 0.24 to 0.91: mostly boxes and a close-up of a glass; or border 0.86 to 0.92: a bottle with its box, a fan display, a coffret) and the 6 false positives: no measure of the two

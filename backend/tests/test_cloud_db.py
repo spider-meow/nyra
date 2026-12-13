@@ -38,8 +38,8 @@ def test_normalize_database_url_encodes_reserved_characters_in_password():
 
 
 def test_slugify_folds_accents_and_separators():
-    assert cloud_db.slugify("Rémy Martin") == "remy-martin"
-    assert cloud_db.slugify("  remy--martin  ") == "remy-martin"
+    assert cloud_db.slugify("Étoile Nord") == "etoile-nord"
+    assert cloud_db.slugify("  etoile--nord  ") == "etoile-nord"
     with pytest.raises(ValueError):
         cloud_db.slugify("---")
 
@@ -144,7 +144,7 @@ def test_an_organization_starts_with_one_brand_named_after_it(cloud_database_url
 
 def test_an_address_belongs_to_one_brand(cloud_database_url, cloud_org, cloud_brand):
     with cloud_db.connect(cloud_database_url) as conn:
-        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Louis XIII", slug="louis-xiii")
+        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Gamme Or", slug="gamme-or")
         site = _site(conn, cloud_org, cloud_brand, "https://fr.t.test/")
         assert _site(conn, cloud_org, cloud_brand, "https://fr.t.test/") == site
         with pytest.raises(cloud_db.SiteTaken):
@@ -154,7 +154,7 @@ def test_an_address_belongs_to_one_brand(cloud_database_url, cloud_org, cloud_br
 def test_brands_of_one_organization_are_matched_separately(cloud_database_url, cloud_org, cloud_brand):
     config = load_config()
     with cloud_db.connect(cloud_database_url) as conn:
-        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Louis XIII", slug="louis-xiii")
+        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Gamme Or", slug="gamme-or")
         _ref(conn, cloud_org, cloud_brand, "a.jpg")
         _ref(conn, cloud_org, other, "a.jpg")  # same filename, other library
         _site_image(conn, cloud_org, _site(conn, cloud_org, cloud_brand, "https://a.test/"), "https://a.test/x.jpg")
@@ -171,7 +171,7 @@ def test_brands_of_one_organization_are_matched_separately(cloud_database_url, c
 def test_deleting_a_brand_keeps_files_another_brand_still_uses(cloud_database_url, cloud_org, cloud_brand):
     shared = f"{cloud_org}/shared.jpg"
     with cloud_db.connect(cloud_database_url) as conn:
-        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Louis XIII", slug="louis-xiii")
+        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Gamme Or", slug="gamme-or")
         _ref(conn, cloud_org, other, "gone.jpg")
         _ref(conn, cloud_org, cloud_brand, "kept.jpg")
         _site_image(conn, cloud_org, _site(conn, cloud_org, other, "https://us.t.test/"), "https://us.t.test/a.jpg",
@@ -214,7 +214,7 @@ def test_enqueue_refuses_a_second_crawl_and_coalesces_index(cloud_database_url, 
         index_b = cloud_jobs.enqueue(conn, **brand, kind="index")
         assert index_a["id"] == index_b["id"]
         # What follows an action (not `manual`) of another brand of the organization only waits its turn.
-        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Louis XIII", slug="louis-xiii")
+        other = cloud_db.create_brand(conn, org_id=cloud_org, name="Gamme Or", slug="gamme-or")
         queued_for_other = cloud_jobs.enqueue(conn, org_id=cloud_org, brand_id=other, kind="crawl")
         current = cloud_jobs.current(conn, cloud_org, cloud_brand, admin=True)
     assert [job["id"] for job in current["active"]] == [first["id"], index_a["id"]]
@@ -340,8 +340,8 @@ def test_two_organizations_never_read_the_same_domain_at_the_same_time(cloud_dat
     monkeypatch.setenv("NYRA_MAX_HEAVY_JOBS", "10")
     with cloud_db.connect(cloud_database_url) as conn:
         conn.execute("UPDATE jobs SET status = 'cancelled' WHERE status IN ('queued', 'running')")
-        org_a, brand_a, [site_a] = _org_with_sites(conn, "https://www.louis-xiii.com/fr")
-        org_b, brand_b, [site_b] = _org_with_sites(conn, "https://louis-xiii.com/")  # same domain, without `www.`
+        org_a, brand_a, [site_a] = _org_with_sites(conn, "https://www.gamme-or.example/fr")
+        org_b, brand_b, [site_b] = _org_with_sites(conn, "https://gamme-or.example/")  # same domain, without `www.`
         org_c, brand_c, [site_c] = _org_with_sites(conn, "https://other-brand.com/")
         a = _queue(conn, org_id=org_a, brand_id=brand_a, kind="crawl", params={"site_ids": [str(site_a)]})
         b = _queue(conn, org_id=org_b, brand_id=brand_b, kind="crawl", params={"site_ids": []})  # all of its sites
@@ -585,7 +585,7 @@ def _two_brands(conn):
     """A fresh organization with two brands: (org, brand A, brand B). Nothing else is waiting or running anywhere."""
     conn.execute("UPDATE jobs SET status = 'cancelled' WHERE status IN ('queued', 'running')")
     org = cloud_db.create_organization(conn, name="F", slug=f"f-{uuid.uuid4().hex[:8]}")
-    return org, _brand(conn, org), cloud_db.create_brand(conn, org_id=org, name="Louis XIII", slug="louis-xiii")
+    return org, _brand(conn, org), cloud_db.create_brand(conn, org_id=org, name="Gamme Or", slug="gamme-or")
 
 
 def test_a_manual_launch_is_refused_while_another_brand_holds_the_organization_but_what_follows_an_action_waits(cloud_database_url):

@@ -368,7 +368,7 @@ function NoBrand(props: { org: Organization }) {
       <form className="mt-5 grid gap-4" onSubmit={(event) => void submit(event)}>
         <div>
           <FieldLabel htmlFor="brand-name">Nom de la marque</FieldLabel>
-          <Input id="brand-name" required maxLength={120} placeholder="Louis XIII" value={name} onChange={(event) => setName(event.target.value)} />
+          <Input id="brand-name" required maxLength={120} placeholder="Gamme Or" value={name} onChange={(event) => setName(event.target.value)} />
         </div>
         {error ? <p className="fade-in text-sm text-expired" role="alert">{error}</p> : null}
         <Button type="submit" variant="primary" loading={pending} disabled={!name.trim()}>{pending ? "Création…" : "Créer la marque"}</Button>

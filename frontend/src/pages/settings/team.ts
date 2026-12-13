@@ -9,7 +9,7 @@ export const ROLE_HELP: Record<Member["role"], string> = {
 /** The search box appears when the team is longer than this. */
 export const SEARCH_ABOVE = 8;
 
-/** "adrien.duchemin@maison.fr" gives "Adrien Duchemin"; an address with no usable word is shown as it is. */
+/** "jean.dupont@maison.fr" gives "Jean Dupont"; an address with no usable word is shown as it is. */
 export function displayName(email: string): string {
   const words = email.split("@")[0].split(/[._-]+/).filter(Boolean);
   return words.map((word) => word[0].toLocaleUpperCase("fr") + word.slice(1)).join(" ") || email;

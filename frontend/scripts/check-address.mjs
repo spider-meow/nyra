@@ -37,12 +37,12 @@ assert.equal(base.toString(), `visual=${OTHER}&q=x`, "the parameters given are n
 assert.deepEqual(readAddress(writeAddress(params(""), { scope: ID, visual: OTHER })), { scope: ID, visual: OTHER }, "what is written is read back");
 
 // --- the link to a visual: the path of the library and an identifier, nothing else -----------------------------------------------------
-const link = visualLink("https://nyra.example", "/o/remy-martin/b/louis-xiii/library", ID);
-assert.equal(link, `https://nyra.example/o/remy-martin/b/louis-xiii/library?visual=${ID}`);
+const link = visualLink("https://nyra.example", "/o/etoile-nord/b/gamme-or/library", ID);
+assert.equal(link, `https://nyra.example/o/etoile-nord/b/gamme-or/library?visual=${ID}`);
 assert.ok(!/filename|name|token|signature|\.jpg/i.test(new URL(link).search), "no file name, no signed address in a link");
 
 // --- after sign-in: only a page of an organization of this app --------------------------------------------------------------------------
-for (const good of ["/o/remy-martin", "/o/remy-martin/b/louis-xiii/library", `/o/remy-martin/b/louis-xiii/library?collection=${ID}`, `/o/x/b/y/library?visual=${ID}&collection=none`]) {
+for (const good of ["/o/etoile-nord", "/o/etoile-nord/b/gamme-or/library", `/o/etoile-nord/b/gamme-or/library?collection=${ID}`, `/o/x/b/y/library?visual=${ID}&collection=none`]) {
   assert.equal(returnPath(good), good, good);
 }
 for (const bad of [null, undefined, 42, "", "/", "/login", "/back-office", "//evil.test", "/o//evil.test", "https://evil.test/o/x", "/\\evil.test", "/o/x/\\evil", "/o/x y", "o/x/b/y/library", `/o/x/${"a".repeat(700)}`, "javascript:alert(1)", "/o/x/\nSet-Cookie"]) {
