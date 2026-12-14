@@ -24,7 +24,7 @@ export function useNavItems(): { items: NavItem[]; footerItems: NavItem[] } {
   const staffItems: NavItem[] = me.data?.staff ? [{ to: "/back-office", label: "Back office Nyra", icon: "backoffice", newTab: true }] : [];
   // Launching reads is the Nyra team's (AXE-682/683): « Sites et lectures » holds the launcher and the addresses.
   const teamItems: NavItem[] = platformAdmin ? [{ to: link("scans"), label: "Sites et lectures", icon: "scan" }] : [];
-  const adminFooterItems: NavItem[] = admin ? [{ to: link("statistics"), label: "Stats pour les nerds", icon: "stats" }] : [];
+  const adminFooterItems: NavItem[] = admin ? [{ to: link("statistics"), label: "Stats", icon: "stats" }] : [];
   return {
     items: [
       { to: link("dashboard"), label: "Tableau de bord", icon: "dashboard", count: expired, tone: "alert" },
